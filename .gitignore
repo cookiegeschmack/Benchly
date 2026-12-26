@@ -1,0 +1,9 @@
+.DS_Store
+._*
+*.app
+*.dmg
+.build/
+.dmg_temp/
+.*_rw.dmg
+dist/
+Benchly-Daten/
