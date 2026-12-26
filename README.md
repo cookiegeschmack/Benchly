@@ -4,7 +4,9 @@
 
 **Benchly** (von *Benchmark*) misst, wie schnell ein Rechner wirklich ist, und erklärt verständlich, was ihn ausbremst.
 
-> 🧪 **Stand:** Version 0.1.0 ist ein Prototyp für macOS, ein Release gibt es noch nicht. Windows ist vorbereitet, aber noch nicht nutzbar.
+**[⤓ Benchly für macOS herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.dmg)** · [Alle Versionen](https://github.com/cookiegeschmack/Benchly/releases)
+
+> Für Windows gibt es noch keine App, sie ist aber vorbereitet.
 
 ![Live-Ansicht während des Grafiktests „Splittersturm“](docs/bilder/live.jpg)
 
@@ -44,9 +46,14 @@ Benchly läuft ohne Installation vom Stick. Ergebnisse bleiben dort, und die üb
 
 Benchly prüft beim Start das neueste Release in diesem Repository, zeigt die Neuerungen an und aktualisiert sich mit einem Klick, auch auf dem Stick. Ein GitHub-Konto ist dafür nicht nötig. Der Updater basiert auf [Updatefeature](https://github.com/cookiegeschmack/Updatefeature).
 
+## Installation
+
+1. `Benchly.dmg` öffnen und Benchly auf „Applications“ ziehen, oder direkt auf einen USB-Stick.
+2. Benchly öffnen. Benchly hat kein Apple-Entwicklerzertifikat, deshalb blockiert macOS den ersten Start: Meldung schließen, dann Systemeinstellungen → Datenschutz & Sicherheit → ganz unten „Dennoch öffnen“. Unter macOS 12 bis 14 genügt ein Rechtsklick auf Benchly → „Öffnen“.
+
 ## Voraussetzungen
 
-macOS 12 oder neuer, Apple-Chip oder Intel. Getestet ist Benchly bisher nur auf einem Mac mit Apple-Chip. Benchly hat kein Apple-Entwicklerzertifikat, deshalb fragt macOS beim ersten Start nach.
+macOS 12 oder neuer, Apple-Chip oder Intel. Getestet ist Benchly bisher nur auf einem Mac mit Apple-Chip.
 
 ## Entwicklung
 
