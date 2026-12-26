@@ -6,6 +6,7 @@
   const n = (x, d = 0) => Number(x || 0).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
   const val = x => n(x, x < 10 ? 2 : x < 100 ? 1 : 0), pct = x => n(x * 100, x > 0 && x < .1 ? 1 : 0) + ' %';
   const bytes = b => { b = Number(b || 0); const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++; } return n(b, i > 2 && b < 100 ? 1 : 0).replace(/,0$/, '') + ' ' + u[i]; };
+  const ram = b => bytes(b * 1e9 / 1073741824);                 // Arbeitsspeicher wird in 1024er-Schritten angegeben (24 GB, nicht 25,8 GB)
   const time = s => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
   const date = d => new Date(d).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const icon = (id, cls = 'ico') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -38,5 +39,5 @@
     c.lineTo(X(data.length - 1), h - 1); c.lineTo(X(0), h - 1); c.closePath(); c.globalAlpha = .1; c.fillStyle = opts.color; c.fill(); c.globalAlpha = 1;
     if (opts.fmt && !cv.onpointermove) cv.onpointermove = e => { const r = cv.getBoundingClientRect(), i = Math.max(0, Math.min(data.length - 1, Math.round((e.clientX - r.left - 2) / (r.width - 6) * (data.length - 1)))); showTip(e, opts.fmt(data[i], i, data.length)); };
   }
-  g.UI = { $, $$, esc, n, val, pct, bytes, time, date, icon, color, ask, line };
+  g.UI = { $, $$, esc, n, val, pct, bytes, ram, time, date, icon, color, ask, line };
 })(window);

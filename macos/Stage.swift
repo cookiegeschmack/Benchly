@@ -19,6 +19,7 @@ struct GPUResult { var fps = 0.0, low1 = 0.0, minFps = 0.0, maxFps = 0.0, frames
 
 final class Stage {
     static let width = 2560, height = 1440
+    static let sceneLength = 10.0
     static let shardCount = 200_000, particleCount = 2_000_000
 
     let device: MTLDevice?
@@ -103,8 +104,10 @@ final class Stage {
         }
         guard hdr != nil, scene != .shards || (msaa != nil && depth != nil), scene != .particles || particles != nil else { result.error = "Zu wenig Grafikspeicher für diese Szene."; return result }
 
-        let inflight = DispatchSemaphore(value: 3), warmup = 0.6
-        let start = CACurrentMediaTime(); var last = start, lastPresent = 0.0, gpuError: String?
+        // Jede Testdauer zeigt denselben 10-Sekunden-Ablauf (gestreckt oder gerafft), sonst wären „Kurz“ und „Gründlich“ nicht vergleichbar.
+        // Der Dauertest wiederholt ihn in identischen Schleifen.
+        let inflight = DispatchSemaphore(value: 3), warmup = 0.6, looping = seconds > 60, speed = looping ? 1 : Stage.sceneLength / seconds
+        let start = CACurrentMediaTime(); var lastScene = 0.0, lastPresent = 0.0, gpuError: String?
         while true {
             let now = CACurrentMediaTime(), t = now - start
             if t >= warmup + seconds || lock.withLock({ _cancel }) { break }
@@ -112,7 +115,8 @@ final class Stage {
             autoreleasepool {
                 inflight.wait()
                 guard let cb = queue.makeCommandBuffer() else { inflight.signal(); done = true; return }
-                var u = uniforms(scene, time: Float(t), dt: Float(now - last)); last = now
+                let run = max(0, t - warmup) * speed, sceneTime = looping ? run.truncatingRemainder(dividingBy: Stage.sceneLength) : run
+                var u = uniforms(scene, time: Float(sceneTime), dt: Float(max(0, run - lastScene))); lastScene = run
                 encode(scene, cb, &u)
                 if now - lastPresent >= 1.0 / 61, visible, let drawable = layer.nextDrawable() { lastPresent = now; encodePresent(cb, hdr!, drawable.texture, hdr: 1); cb.present(drawable) }
                 cb.addCompletedHandler { [weak self] b in

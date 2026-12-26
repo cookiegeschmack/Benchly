@@ -67,11 +67,14 @@ final class ProcessMonitor {
                 }
                 next[r.pid] = Last(cpu: used, at: now, start: r.start, rd: info.ri_diskio_bytesread, wr: info.ri_diskio_byteswritten)
             }
-            var owner = bundle(path)
-            if let f = responsible { let q = f(r.pid); if q > 0, q != r.pid, let b = bundle(ProcessMonitor.path(q)) { owner = b } }
             let system = path.hasPrefix("/System/") || path.hasPrefix("/usr/") || path.hasPrefix("/sbin/") || path.hasPrefix("/bin/") || r.pid <= 1 || path.isEmpty
+            // Eigenes Programmpaket zuerst. Nur Systemhelfer (z. B. Webseiten-Prozesse) zählen zu dem Programm, das sie nutzt;
+            // bei selbst gestarteten Werkzeugen (Terminal, Skripte) merken wir uns lediglich, wer sie gestartet hat.
+            var owner = bundle(path), startedBy: String?
+            if owner == nil, r.pid > 1, let f = responsible { let q = f(r.pid); if q > 0, q != r.pid, let b = bundle(ProcessMonitor.path(q)) { if system { owner = b } else { startedBy = appName(b) } } }
             var d: [String: Any] = ["pid": Int(r.pid), "ppid": Int(r.ppid), "name": name, "path": path, "cpu": cpu, "mem": mem, "io": max(0, io), "start": r.start, "system": system,
                                     "mine": r.uid == me, "translated": r.translated, "self": r.pid == own || r.ppid == own, "killable": r.uid == me && r.pid > 1 && r.pid != own && !ProcessMonitor.critical.contains(name)]
+            if let startedBy { d["startedBy"] = startedBy }
             if let owner { d["app"] = appName(owner); d["appPath"] = owner }
             out.append(d)
         }

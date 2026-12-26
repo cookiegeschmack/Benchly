@@ -20,13 +20,15 @@ const P = (pid, name, app, cpu, mem, o = {}) => ({ pid, name, app, appPath: app 
 const list = [P(1, 'X Helper', 'X', 300, 1e9, { sub: 'Frameworks' }), P(2, 'X', 'X', 100, 1e9), P(3, 'logd', '', 50, 1e8, { killable: false })], g = A.group(list, 10), x = g.find(e => e.name === 'X');
 assert.equal(x.main.pid, 2); assert.ok(Math.abs(x.cpu - .4) < 1e-9); assert.equal(x.mem, 2e9); assert.equal(g.find(e => e.key === '§system').killable, false);
 assert.equal(A.group([P(9, 'Benchly', 'Benchly', 1, 1, { self: true })], 10)[0].killable, false);
+// Mehrere gleichnamige Werkzeuge ohne Programmpaket: nicht pauschal beenden
+const tool = pid => P(pid, 'node', '', 50, 1e8, { system: false, path: '/usr/local/bin/node', startedBy: 'Terminal' }); assert.equal(A.group([tool(5)], 10)[0].killable, true); assert.equal(A.group([tool(5), tool(6)], 10)[0].killable, false); assert.equal(A.group([tool(5), tool(6)], 10)[0].name, 'node');
 // Kurze Spitze ist kein Problem, Dauerlast schon
 const facts = { uptime: 3600, thermal: 0, system: { total: 1e12, free: 5e11 }, autostart: [] }, m = { memory: { total: 16e9, used: 8e9, swap: 0, pressure: 1 } }, idle = [P(2, 'X', 'X', 0, 1e9)], busy = [P(2, 'X', 'X', 400, 1e9)];
 const run = s => A.system(facts, m, A.average(s, 10), 10); assert.deepEqual(run([idle, busy, idle]).map(f => f.level), ['good']); assert.ok(run([busy, busy, busy]).some(f => f.title.includes('X braucht dauerhaft')));
 assert.equal(A.system({ ...facts, system: { total: 1e12, free: 2e10 } }, m, [], 10)[0].level, 'critical');
 // Verlauf und Stabilität
 assert.ok(Math.abs(A.drop([...Array(10).fill(100), ...Array(10).fill(90), ...Array(10).fill(70)]) - .3) < 1e-9); assert.equal(A.drop([1, 2, 3]), 0);
-assert.equal(A.stability(Array(120).fill(50)).value, 1); assert.ok(A.stability([...Array(60).fill(100), ...Array(60).fill(80)]).value < .97);
+assert.equal(A.stability(Array(120).fill(50), 12).value, 1); assert.ok(A.stability([...Array(60).fill(100), ...Array(60).fill(80)], 12).value < .97);
 // Rechenfehler werden gemeldet
 const bad = A.benchmark({ items: [{ id: 'cpu_hash', ok: false, verified: -1 }], score: { components: {} }, conditions: {} }, B); assert.equal(bad[0].level, 'critical');
 console.log('✓ Oberflächenlogik');

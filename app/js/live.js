@@ -1,7 +1,7 @@
 // Testablauf und Live-Ansicht
 (function (g) {
   'use strict';
-  const { $, n, val, pct, bytes, time, icon, color, line } = g.UI, B = g.Bench, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const { $, n, val, pct, bytes, ram, time, icon, color, line } = g.UI, B = g.Bench, sleep = ms => new Promise(r => setTimeout(r, ms));
   let active = null, metrics = null, last = null;
   g.Live = { get running() { return !!active; }, get metrics() { return metrics; }, run, stress, cancel };
 
@@ -16,7 +16,7 @@
   });
 
   function open(plan, title) {
-    $('#live').hidden = false; $('#app').inert = true;
+    $('#live').hidden = false; $('#app').inert = true; document.body.classList.add('live');
     $('#l-panel').innerHTML = `<div class="m"><div><span id="p-title">Verlauf</span><b id="p-avg"></b></div><canvas id="p-line"></canvas></div>
       <div class="m c-cpu"><div><span>Prozessor</span><b id="p-cpu">–</b></div><div class="cores" id="p-cores"></div></div>
       <div class="m c-gpu"><div><span>Grafik</span><b id="p-gpu">–</b></div><div class="meter"><i id="p-gpu-m"></i></div></div>
@@ -24,13 +24,13 @@
       <div class="m"><div><span>Temperatur</span><b id="p-temp">–</b></div></div><div class="m" id="p-data" hidden><div><span id="p-data-l">Daten</span><b id="p-data-v"></b></div></div>`;
     $('#l-track').innerHTML = plan.map(s => `<i class="c-${B.byId[s.id].comp}" style="flex:${s.id === 'disk_seq_write' ? 3 : s.seconds}"></i>`).join(''); $('#l-phase').textContent = title; panel();
   }
-  function close() { $('#live').hidden = true; $('#app').inert = false; document.body.classList.remove('stage'); active = null; last = null; }
+  function close() { $('#live').hidden = true; $('#app').inert = false; document.body.classList.remove('stage', 'live'); active = null; last = null; }
 
   function panel() {
     if (!metrics || !$('#p-cpu')) return; const m = metrics, mem = m.memory || {};
     $('#p-cpu').textContent = pct(m.cpu); const c = $('#p-cores'); if (c.children.length !== m.cores.length) c.innerHTML = m.cores.map(() => '<i></i>').join(''); m.cores.forEach((v, i) => c.children[i].style.setProperty('--v', v));
     $('#p-gpu').textContent = m.gpu && m.gpu.load != null ? pct(m.gpu.load) : 'nicht messbar'; $('#p-gpu-m').style.width = ((m.gpu && m.gpu.load) || 0) * 100 + '%';
-    $('#p-ram').textContent = `${bytes(mem.used)} von ${bytes(mem.total)}`; $('#p-ram-m').style.width = mem.used / mem.total * 100 + '%'; $('#p-temp').textContent = ['normal', 'leicht erhöht', 'hoch, Leistung gedrosselt', 'kritisch'][m.thermal] || 'normal';
+    $('#p-ram').textContent = `${ram(mem.used)} von ${ram(mem.total)}`; $('#p-ram-m').style.width = mem.used / mem.total * 100 + '%'; $('#p-temp').textContent = ['normal', 'leicht erhöht', 'hoch, Leistung gedrosselt', 'kritisch'][m.thermal] || 'normal';
   }
 
   function frame(now) {
@@ -98,7 +98,7 @@
   /** Dauertest: eine Szene minutenlang, danach Stabilität in Prozent */
   async function stress(id, seconds) {
     if (active) return null; const plan = [{ id, threads: 0, seconds }];
-    try { await begin(plan, 'Dauertest'); if (active.cancelled) return null; const r = await step(plan, 0, {}); if (r.cancelled || !r.ok) return r.ok ? null : r; return Object.assign(r, { stability: g.Analysis.stability(r.full), thermal: metrics ? metrics.thermal : 0, seconds }); }
+    try { await begin(plan, 'Dauertest'); if (active.cancelled) return null; const r = await step(plan, 0, {}); if (r.cancelled || !r.ok) return r.ok ? null : r; return Object.assign(r, { stability: g.Analysis.stability(r.full, Math.max(6, Math.round(seconds / 10))), thermal: metrics ? metrics.thermal : 0, seconds }); }
     finally { await g.Bridge.call('session', { on: false }); close(); }
   }
 })(window);

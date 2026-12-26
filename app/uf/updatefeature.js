@@ -327,7 +327,7 @@
     const cur = info.currentVersion || currentVersion(), latest = info.latestVersion || '';
     const isNative = !!native('nativePerformUpdate');
     const file = o.assetName || o.appName + '.dmg';
-    const notes = (info.releaseNotes || '').trim() || T.notesDefault(data());
+    const notes = (info.releaseNotes || '').trim().replace(/^#+\s*/gm, '').replace(/^[-*] /gm, '• ') || T.notesDefault(data());
     const progress = `
       <div class="uf-progress" id="uf-progress" hidden>
         <div class="uf-progress-row"><span id="uf-text">${esc(T.startDownload)}</span><span id="uf-pct">0 %</span></div>

@@ -1,14 +1,69 @@
+<p align="center"><img src="app/img/icon-256.png" width="128" alt="Benchly-Logo"></p>
+
 # Benchly
 
-**Benchly** (von *Benchmark*) testet, wie schnell ein Rechner wirklich ist, und erklärt verständlich, was ihn ausbremst.
+**Benchly** (von *Benchmark*) misst, wie schnell ein Rechner wirklich ist, und erklärt verständlich, was ihn ausbremst.
 
-> 🚧 In Entwicklung. Es gibt noch kein Release. Zuerst erscheint Benchly für macOS, Windows ist vorbereitet.
+> 🧪 **Stand:** Version 0.1.0 ist ein Prototyp für macOS, ein Release gibt es noch nicht. Windows ist vorbereitet, aber noch nicht nutzbar.
 
-## Was Benchly macht
+![Live-Ansicht während des Grafiktests „Splittersturm“](docs/bilder/live.jpg)
 
-- **Benchmarks:** CPU, GPU, RAM und Laufwerk einzeln oder direkt nacheinander als Gesamttest
-- **Live-Ansicht:** FPS, Auslastung und Messwerte sind während des Tests sichtbar
-- **Bewertung:** Punkte pro Komponente und eine Gesamtwertung, angelehnt an das Prinzip von 3DMark
-- **Analyse:** findet unnötige Verbraucher, erklärt Prozesse in einfacher Sprache, zeigt das zugehörige Programm und kann es beenden
-- **USB-Stick:** läuft ohne Installation direkt vom Stick und zeigt, wie viele Daten dabei gelesen und geschrieben wurden
-- **Updates:** Benchly sucht selbst nach neuen Versionen und installiert sie auf Wunsch
+## Benchmarks
+
+Alle Tests laufen einzeln, als eigene Auswahl oder nacheinander als **Gesamttest** (etwa 2 Minuten). Während des Tests zeigt Benchly live FPS oder Durchsatz, den Verlauf und die Auslastung von Prozessor, Grafik und Arbeitsspeicher.
+
+| Bereich | Tests |
+|---|---|
+| **Grafik** | Splittersturm (Geometrie und Licht), Kristallhalle (Raymarching mit Spiegelungen), Funkenflug (2 Mio. Partikel per Compute) |
+| **Prozessor** | Rendering per Path Tracing, Vektorgenerierung, Physik, Prüfsummen, Kompression, jeweils auf einem Kern und auf allen Kernen |
+| **Arbeitsspeicher** | Lesen, Schreiben, Kopieren, Reaktionszeit |
+| **Laufwerk** | große Dateien und zufällige 4-KB-Blöcke, jeweils lesen und schreiben, intern oder auf einem USB-Stick |
+
+Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachlässt, etwa durch Hitze. Ab 97 % Gleichmäßigkeit gilt er als bestanden.
+
+### So entstehen die Punkte
+
+- 10.000 Punkte entsprechen dem Referenzrechner, einem MacBook Pro mit Apple M4 Pro (14 Kerne, 24 GB). 5.000 Punkte heißt: halb so schnell.
+- Die Gesamtwertung folgt dem Prinzip von 3DMark: ein gewichtetes harmonisches Mittel aus Grafik (40 %), Prozessor (35 %), Laufwerk (15 %) und Arbeitsspeicher (10 %). Eine Schwachstelle drückt die Wertung deshalb deutlich.
+- Grafiktests rechnen immer intern in 2560 × 1440 und ohne Bildratenbegrenzung.
+
+![Ergebnis eines Gesamttests](docs/bilder/ergebnis.jpg)
+
+## Analyse und Prozesse
+
+- **Analyse:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze, Autostart-Einträge und Akkuzustand, jeweils mit einem Tipp.
+- **Prozesse:** wie die Aktivitätsanzeige, aber nach Programmen zusammengefasst und in einfacher Sprache erklärt. Benchly zeigt das zugehörige Programm im Finder und beendet es auf Wunsch.
+- **Schutz:** Benchly beendet nichts ohne Rückfrage. Systemwichtige Prozesse und Prozesse anderer Benutzer beendet es gar nicht.
+
+## USB-Stick
+
+Benchly läuft ohne Installation vom Stick. Ergebnisse bleiben dort, und die übertragene Datenmenge wird mitgezählt. Empfohlen: USB 3, exFAT, mindestens 1 GB frei. Einrichten in der App unter Einstellungen → USB-Stick. Details: [docs/USB-STICK.md](docs/USB-STICK.md)
+
+## Updates
+
+Benchly prüft beim Start das neueste Release in diesem Repository, zeigt die Neuerungen an und aktualisiert sich mit einem Klick, auch auf dem Stick. Ein GitHub-Konto ist dafür nicht nötig. Der Updater basiert auf [Updatefeature](https://github.com/cookiegeschmack/Updatefeature).
+
+## Voraussetzungen
+
+macOS 12 oder neuer, Apple-Chip oder Intel. Getestet ist Benchly bisher nur auf einem Mac mit Apple-Chip. Benchly hat kein Apple-Entwicklerzertifikat, deshalb fragt macOS beim ersten Start nach.
+
+## Entwicklung
+
+Nötig sind die Xcode Command Line Tools, Node.js und Python 3.
+
+```bash
+scripts/test.sh                                 # Rechenkern und Oberflächenlogik prüfen
+scripts/prototype.sh                            # Prototyp bauen, prüfen und starten
+scripts/prototype.sh 0.2.0 "Neu: A; Neu: B"     # neue Version beginnen
+scripts/publish_release.sh                      # getesteten Prototyp veröffentlichen
+```
+
+Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `publish_release.sh` veröffentlicht nur einen Stand, der genau so als Prototyp gebaut wurde, und fragt vorher nach.
+
+| Ordner | Inhalt |
+|---|---|
+| `core/` | Rechenkern in C++17 für CPU, RAM und Laufwerk |
+| `macos/` | Mac-App in Swift: Metal-Szenen, Systemwerte, Prozesse, Updater |
+| `app/` | Oberfläche, Punkteberechnung und Analyse-Regeln |
+| `design/` | Logos, erzeugt mit `design/make_icons.sh` |
+| `docs/` | [USB-Stick](docs/USB-STICK.md), [Windows-Vorbereitung](docs/WINDOWS.md) |

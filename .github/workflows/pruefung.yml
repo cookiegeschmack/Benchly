@@ -1,0 +1,19 @@
+name: Prüfung
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  kern:
+    name: Rechenkern (${{ matrix.os }})
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S core -B build && cmake --build build --config Release --parallel
+      - name: Alle Tests kurz ausführen
+        shell: bash
+        run: |
+          CLI=$(find build -name "benchly-cli*" -type f \( -name "*.exe" -o -perm -u+x \) | head -1)
+          "$CLI" cpu --seconds 0.4 && "$CLI" cpu --seconds 0.3 --threads 1 && "$CLI" ram --seconds 0.4 && "$CLI" disk --seconds 0.5 --mb 64
+          test ! -e benchly-test.tmp
+      - name: Oberflächenlogik
+        run: node scripts/test_web.mjs

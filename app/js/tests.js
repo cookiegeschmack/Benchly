@@ -7,25 +7,25 @@
     ram: { name: 'Arbeitsspeicher', long: 'Arbeitsspeicher (RAM)', weight: .10 },
     disk: { name: 'Laufwerk', long: 'Laufwerk (Lesen/Schreiben)', weight: .15 }
   };
-  // ref: gemessen auf dem Referenzrechner = 10.000 Punkte. ref1: derselbe Test auf nur einem Kern.
+  // ref: Mittelwerte mehrerer Läufe auf dem Referenzrechner (26.12.2026) = 10.000 Punkte. ref1: derselbe Test auf nur einem Kern.
   const REFERENCE = { name: 'MacBook Pro, Apple M4 Pro (14 Kerne), 24 GB', points: 10000 };
   const TESTS = [
-    { id: 'gpu_shards', comp: 'gpu', name: 'Splittersturm', sec: 10, unit: 'FPS', stage: true, ref: 303, desc: '200.000 einzeln beleuchtete Splitter. Prüft Geometrie und Beleuchtung.' },
-    { id: 'gpu_hall', comp: 'gpu', name: 'Kristallhalle', sec: 10, unit: 'FPS', stage: true, ref: 75, desc: 'Spiegelungen und weiche Schatten für jeden Bildpunkt. Prüft die reine Rechenkraft der Grafik.' },
-    { id: 'gpu_particles', comp: 'gpu', name: 'Funkenflug', sec: 10, unit: 'FPS', stage: true, ref: 174, desc: '2 Millionen Teilchen, die auf der Grafikkarte simuliert werden.' },
-    { id: 'cpu_raytrace', comp: 'cpu', name: 'Rendering', sec: 5, unit: 'Mrays/s', stage: true, cores: true, ref: 300, ref1: 30, desc: 'Berechnet ein Bild Strahl für Strahl, nur mit dem Prozessor.' },
-    { id: 'cpu_vectors', comp: 'cpu', name: 'Vektorgenerierung', sec: 5, unit: 'MVec/s', stage: true, cores: true, ref: 15000, ref1: 1547, desc: 'Erzeugt, normiert und dreht 3D-Vektoren.' },
-    { id: 'cpu_physics', comp: 'cpu', name: 'Physik', sec: 5, unit: 'MWW/s', stage: true, cores: true, ref: 40000, ref1: 4100, desc: 'Simuliert Galaxien, in denen jeder Stern jeden anderen anzieht.' },
-    { id: 'cpu_hash', comp: 'cpu', name: 'Prüfsummen', sec: 5, unit: 'MB/s', cores: true, ref: 4500, ref1: 456, desc: 'Berechnet SHA-256-Prüfsummen, wie bei Downloads und Verschlüsselung.' },
-    { id: 'cpu_compress', comp: 'cpu', name: 'Kompression', sec: 5, unit: 'MB/s', cores: true, ref: 11000, ref1: 1129, desc: 'Packt Daten zusammen, wie beim Erstellen einer ZIP-Datei.' },
-    { id: 'ram_read', comp: 'ram', name: 'Lesen', sec: 3, unit: 'GB/s', ref: 200, desc: 'Liest große Datenmengen aus dem Arbeitsspeicher.' },
-    { id: 'ram_write', comp: 'ram', name: 'Schreiben', sec: 3, unit: 'GB/s', ref: 200, desc: 'Schreibt große Datenmengen in den Arbeitsspeicher.' },
-    { id: 'ram_copy', comp: 'ram', name: 'Kopieren', sec: 3, unit: 'GB/s', ref: 200, desc: 'Liest und schreibt gleichzeitig.' },
-    { id: 'ram_latency', comp: 'ram', name: 'Reaktionszeit', sec: 3, unit: 'ns', lower: true, ref: 120, desc: 'Wie lange ein einzelner Zugriff dauert. Weniger ist besser.' },
-    { id: 'disk_seq_write', comp: 'disk', name: 'Große Dateien schreiben', sec: 20, unit: 'MB/s', ref: 3000, desc: 'Wie beim Speichern eines Films.' },
-    { id: 'disk_seq_read', comp: 'disk', name: 'Große Dateien lesen', sec: 4, unit: 'MB/s', ref: 4000, desc: 'Wie beim Öffnen eines Films.' },
-    { id: 'disk_rnd_write', comp: 'disk', name: 'Viele kleine Dateien schreiben', sec: 4, unit: 'IOPS', ref: 20000, desc: 'Zufällige 4-KB-Blöcke, wie beim Installieren von Programmen.' },
-    { id: 'disk_rnd_read', comp: 'disk', name: 'Viele kleine Dateien lesen', sec: 4, unit: 'IOPS', ref: 40000, desc: 'Zufällige 4-KB-Blöcke. Bestimmt, wie schnell Programme starten.' }
+    { id: 'gpu_shards', comp: 'gpu', name: 'Splittersturm', sec: 10, unit: 'FPS', stage: true, ref: 279, desc: '200.000 einzeln beleuchtete Splitter. Prüft Geometrie und Beleuchtung.' },
+    { id: 'gpu_hall', comp: 'gpu', name: 'Kristallhalle', sec: 10, unit: 'FPS', stage: true, ref: 70, desc: 'Spiegelungen und weiche Schatten für jeden Bildpunkt. Prüft die reine Rechenkraft der Grafik.' },
+    { id: 'gpu_particles', comp: 'gpu', name: 'Funkenflug', sec: 10, unit: 'FPS', stage: true, ref: 214, desc: '2 Millionen Teilchen, die auf der Grafikkarte simuliert werden.' },
+    { id: 'cpu_raytrace', comp: 'cpu', name: 'Rendering', sec: 5, unit: 'Mrays/s', stage: true, cores: true, ref: 295, ref1: 27.4, desc: 'Berechnet ein Bild Strahl für Strahl, nur mit dem Prozessor.' },
+    { id: 'cpu_vectors', comp: 'cpu', name: 'Vektorgenerierung', sec: 5, unit: 'MVec/s', stage: true, cores: true, ref: 14150, ref1: 1445, desc: 'Erzeugt, normiert und dreht 3D-Vektoren.' },
+    { id: 'cpu_physics', comp: 'cpu', name: 'Physik', sec: 5, unit: 'MWW/s', stage: true, cores: true, ref: 38800, ref1: 3890, desc: 'Simuliert Galaxien, in denen jeder Stern jeden anderen anzieht.' },
+    { id: 'cpu_hash', comp: 'cpu', name: 'Prüfsummen', sec: 5, unit: 'MB/s', cores: true, ref: 4440, ref1: 417, desc: 'Berechnet SHA-256-Prüfsummen, wie bei Downloads und Verschlüsselung.' },
+    { id: 'cpu_compress', comp: 'cpu', name: 'Kompression', sec: 5, unit: 'MB/s', cores: true, ref: 15500, ref1: 1285, desc: 'Packt Daten zusammen, wie beim Erstellen einer ZIP-Datei.' },
+    { id: 'ram_read', comp: 'ram', name: 'Lesen', sec: 3, unit: 'GB/s', ref: 250, desc: 'Liest große Datenmengen aus dem Arbeitsspeicher.' },
+    { id: 'ram_write', comp: 'ram', name: 'Schreiben', sec: 3, unit: 'GB/s', ref: 219, desc: 'Schreibt große Datenmengen in den Arbeitsspeicher.' },
+    { id: 'ram_copy', comp: 'ram', name: 'Kopieren', sec: 3, unit: 'GB/s', ref: 245, desc: 'Liest und schreibt gleichzeitig.' },
+    { id: 'ram_latency', comp: 'ram', name: 'Reaktionszeit', sec: 3, unit: 'ns', lower: true, ref: 121, desc: 'Wie lange ein einzelner Zugriff dauert. Weniger ist besser.' },
+    { id: 'disk_seq_write', comp: 'disk', name: 'Große Dateien schreiben', sec: 20, unit: 'MB/s', ref: 3900, desc: 'Wie beim Speichern eines Films.' },
+    { id: 'disk_seq_read', comp: 'disk', name: 'Große Dateien lesen', sec: 4, unit: 'MB/s', ref: 4500, desc: 'Wie beim Öffnen eines Films.' },
+    { id: 'disk_rnd_write', comp: 'disk', name: 'Viele kleine Dateien schreiben', sec: 4, unit: 'IOPS', ref: 21700, desc: 'Zufällige 4-KB-Blöcke, wie beim Installieren von Programmen.' },
+    { id: 'disk_rnd_read', comp: 'disk', name: 'Viele kleine Dateien lesen', sec: 4, unit: 'IOPS', ref: 56700, desc: 'Zufällige 4-KB-Blöcke. Bestimmt, wie schnell Programme starten.' }
   ];
   const byId = Object.fromEntries(TESTS.map(t => [t.id, t]));
 

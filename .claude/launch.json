@@ -1,1 +1,0 @@
-{ "version": "0.0.1", "configurations": [ { "name": "benchly-web", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8771", "--directory", "app"], "port": 8771 } ] }
