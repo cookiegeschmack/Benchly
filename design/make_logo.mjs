@@ -57,8 +57,8 @@ const box = s => { const p = s.flatMap(x => [...x.light, ...x.dark]), X = p.map(
   return [(Math.min(...X)+Math.max(...X))/2, (Math.min(...Y)+Math.max(...Y))/2, Math.max(Math.max(...X)-Math.min(...X), Math.max(...Y)-Math.min(...Y))]; };
 const centered = (s, size, body = mark(s)) => { const [cx, cy, m] = box(s); return `<g transform="translate(512 512) scale(${(size/m).toFixed(4)}) translate(${(-cx).toFixed(1)} ${(-cy).toFixed(1)})">${body}</g>`; };
 const svg = (body, vb = '0 0 1024 1024') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${defs}\n  ${body}\n</svg>\n`;
-const icon = (s, extra = '') => svg(`<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="4"/>
-  ${centered(s, s.length > 6 ? 640 : 560)}${extra}`);
+const icon = (s, extra = '', size = s.length > 6 ? 710 : 560) => svg(`<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="4"/>
+  ${centered(s, size)}${extra}`);
 // Prototyp: gestreifte Ecke, damit man Testversion und Release im Dock nicht verwechselt
 const proto = `<clipPath id="sq"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
   <g clip-path="url(#sq)"><g transform="translate(924 924) rotate(-45)"><rect x="-500" y="-250" width="1000" height="118" fill="#2EC5D3"/>${
@@ -69,10 +69,12 @@ for (const [name, s] of Object.entries({ 'a-splitter-b': B, 'b-ausschlag': fan, 
   writeFileSync(join(out, `${name}-icon.svg`), icon(s));
 }
 // Hauptlogo: hier B, engelA oder engelB eintragen, danach design/make_icons.sh ausführen
-const MAIN = B;
+const MAIN = engelB;
 const app = join(here, '..', 'app', 'img'); mkdirSync(app, { recursive: true });
 writeFileSync(join(app, 'logo.svg'), svg(centered(MAIN, 940)));
 writeFileSync(join(out, 'benchly-weiss.svg'), svg(centered(MAIN, 860, flat(MAIN, '#FFFFFF'))));
 writeFileSync(join(out, 'benchly-schwarz.svg'), svg(centered(MAIN, 860, flat(MAIN, '#11131A'))));
 writeFileSync(join(out, 'app-icon.svg'), icon(MAIN));
+// Für 16 und 32 Pixel: größer und ohne Heiligenschein, der dort nur als Fleck erscheint
+writeFileSync(join(out, 'app-icon-klein.svg'), icon(MAIN.filter(x => x !== halo), '', MAIN.length > 6 ? 780 : 620));
 writeFileSync(join(out, 'app-icon-prototyp.svg'), icon(MAIN, proto));

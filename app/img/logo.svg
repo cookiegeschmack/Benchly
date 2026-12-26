@@ -3,7 +3,13 @@
   <linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F58A1F"/><stop offset=".55" stop-color="#DE4A25"/><stop offset="1" stop-color="#A81F45"/></linearGradient>
   <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232733"/><stop offset="1" stop-color="#0B0D13"/></linearGradient>
 </defs>
-  <g transform="translate(512 512) scale(1.1271) translate(-558.0 -513.0)"><polygon points="236,96 372,262 318,930 236,800" fill="url(#deep)"/><polygon points="236,96 372,262 318,930" fill="url(#hot)"/>
-  <polygon points="806,352 420,150 522,352 420,486" fill="url(#deep)"/><polygon points="420,150 806,352 522,352" fill="url(#hot)"/>
-  <polygon points="880,716 420,534 536,712 402,930" fill="url(#deep)"/><polygon points="420,534 880,716 536,712" fill="url(#hot)"/></g>
+  <g transform="translate(512 512) scale(0.8514) translate(-512.0 -522.0)"><polygon points="1010,96 598,452 712.4,428.9 806,410" fill="url(#deep)"/><polygon points="598,452 1010,96 712.4,428.9" fill="url(#hot)"/>
+  <polygon points="1064,408 606,498 719.3,535.4 812,566" fill="url(#deep)"/><polygon points="606,498 1064,408 719.3,535.4" fill="url(#hot)"/>
+  <polygon points="930,694 598,546 667.3,630.7 724,700" fill="url(#deep)"/><polygon points="598,546 930,694 667.3,630.7" fill="url(#hot)"/>
+  <polygon points="14,96 426,452 311.6,428.9 218,410" fill="url(#deep)"/><polygon points="426,452 14,96 311.6,428.9" fill="url(#hot)"/>
+  <polygon points="-40,408 418,498 304.7,535.4 212,566" fill="url(#deep)"/><polygon points="418,498 -40,408 304.7,535.4" fill="url(#hot)"/>
+  <polygon points="94,694 426,546 356.7,630.7 300,700" fill="url(#deep)"/><polygon points="426,546 94,694 356.7,630.7" fill="url(#hot)"/>
+  <polygon points="512,206 448,274 512,356 576,274" fill="url(#deep)"/><polygon points="512,206 448,274 512,356" fill="url(#hot)"/>
+  <polygon points="512,122 398,170 512,140 626,170" fill="url(#deep)"/><polygon points="398,170 512,122 512,140" fill="url(#hot)"/>
+  <polygon points="512,384 392,890 512,948 632,890" fill="url(#deep)"/><polygon points="512,384 392,890 512,948" fill="url(#hot)"/></g>
 </svg>
