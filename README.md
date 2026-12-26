@@ -25,6 +25,7 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 - 10.000 Punkte entsprechen dem Referenzrechner, einem MacBook Pro mit Apple M4 Pro (14 Kerne, 24 GB). 5.000 Punkte heißt: halb so schnell.
 - Die Gesamtwertung folgt dem Prinzip von 3DMark: ein gewichtetes harmonisches Mittel aus Grafik (40 %), Prozessor (35 %), Laufwerk (15 %) und Arbeitsspeicher (10 %). Eine Schwachstelle drückt die Wertung deshalb deutlich.
+- Die Testdauer (Kurz, Standard, Gründlich) bringt keine Extrapunkte, weil Benchly die Leistung pro Sekunde misst. „Gründlich“ nutzt dieselben Tests, misst aber länger: Das ist genauer, und Wärmeprobleme fallen eher auf.
 - Grafiktests rechnen immer intern in 2560 × 1440 und ohne Bildratenbegrenzung.
 
 ![Ergebnis eines Gesamttests](docs/bilder/ergebnis.jpg)
