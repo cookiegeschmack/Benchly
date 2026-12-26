@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC24B"/><stop offset=".5" stop-color="#FF7A2F"/><stop offset="1" stop-color="#F2453D"/></linearGradient>
+  <linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F58A1F"/><stop offset=".55" stop-color="#DE4A25"/><stop offset="1" stop-color="#A81F45"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232733"/><stop offset="1" stop-color="#0B0D13"/></linearGradient>
+</defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/><rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="4"/>
+  <g transform="translate(512 512) scale(0.6590) translate(-407.6 -439.8)"><polygon points="258.9,864.7 449.8,797.5 575.8,820.2 457.3,850.9" fill="url(#deep)"/><polygon points="258.9,864.7 449.8,797.5 575.8,820.2" fill="url(#hot)"/>
+  <polygon points="245.3,825 461.9,642.2 635,600 495.6,700.7" fill="url(#deep)"/><polygon points="245.3,825 461.9,642.2 635,600" fill="url(#hot)"/>
+  <polygon points="217.7,793.3 403.3,458.4 593.3,312.6 467.1,508.2" fill="url(#deep)"/><polygon points="217.7,793.3 403.3,458.4 593.3,312.6" fill="url(#hot)"/>
+  <polygon points="180.3,774.3 251.9,285.2 398.1,14.9 337.5,309.8" fill="url(#deep)"/><polygon points="180.3,774.3 251.9,285.2 398.1,14.9" fill="url(#hot)"/></g>
+</svg>

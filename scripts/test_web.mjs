@@ -1,0 +1,32 @@
+// Prüft Punkteberechnung, Analyse-Regeln und Prozess-Zuordnung ohne Oberfläche. Aufruf: node scripts/test_web.mjs
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const req = createRequire(import.meta.url), B = req('../app/js/tests.js'); globalThis.ProcessDB = req('../app/js/processes-db.js'); const A = req('../app/js/analysis.js');
+const items = f => B.TESTS.flatMap(t => [{ id: t.id, ok: true, value: t.lower ? t.ref / f : t.ref * f }, ...(t.cores ? [{ id: t.id, ok: true, single: true, value: t.ref1 * f }] : [])]);
+
+// Referenzrechner = 10.000, halb so schnell = 5.000
+assert.equal(B.score(items(1)).total, 10000); assert.equal(B.score(items(.5)).total, 5000);
+// Fehlt ein Test, gibt es keine Gesamtwertung
+assert.equal(B.score(items(1).filter(i => i.id !== 'gpu_hall')).total, null);
+// Eine schwache Komponente zieht stärker als im normalen Durchschnitt
+const weak = B.score(items(1).map(i => (i.id.startsWith('gpu') ? { ...i, value: i.value * .25 } : i))); assert.equal(weak.components.gpu, 2500); assert.ok(weak.total < 7000 && weak.total > 2500);
+// Fehlgeschlagene Tests zählen nicht
+assert.equal(B.testScore({ id: 'gpu_hall', ok: false, value: 75 }), null);
+// Testplan
+const all = B.plan({ tests: B.TESTS.map(t => t.id), cores: 'both', length: 1 }); assert.equal(all.length, 21); assert.equal(B.plan({ tests: ['cpu_hash'], cores: 'one' }).length, 1); assert.equal(B.plan({ tests: ['cpu_hash'], cores: 'one' })[0].threads, 1);
+
+// Gruppierung: Hilfsprozesse gehören zum Programm, Beenden zielt auf den Hauptprozess
+const P = (pid, name, app, cpu, mem, o = {}) => ({ pid, name, app, appPath: app && `/Applications/${app}.app`, path: app ? `/Applications/${app}.app/Contents/${o.sub || 'MacOS'}/${name}` : '/usr/libexec/' + name, cpu, mem, io: 0, killable: true, system: !app, ...o });
+const list = [P(1, 'X Helper', 'X', 300, 1e9, { sub: 'Frameworks' }), P(2, 'X', 'X', 100, 1e9), P(3, 'logd', '', 50, 1e8, { killable: false })], g = A.group(list, 10), x = g.find(e => e.name === 'X');
+assert.equal(x.main.pid, 2); assert.ok(Math.abs(x.cpu - .4) < 1e-9); assert.equal(x.mem, 2e9); assert.equal(g.find(e => e.key === '§system').killable, false);
+assert.equal(A.group([P(9, 'Benchly', 'Benchly', 1, 1, { self: true })], 10)[0].killable, false);
+// Kurze Spitze ist kein Problem, Dauerlast schon
+const facts = { uptime: 3600, thermal: 0, system: { total: 1e12, free: 5e11 }, autostart: [] }, m = { memory: { total: 16e9, used: 8e9, swap: 0, pressure: 1 } }, idle = [P(2, 'X', 'X', 0, 1e9)], busy = [P(2, 'X', 'X', 400, 1e9)];
+const run = s => A.system(facts, m, A.average(s, 10), 10); assert.deepEqual(run([idle, busy, idle]).map(f => f.level), ['good']); assert.ok(run([busy, busy, busy]).some(f => f.title.includes('X braucht dauerhaft')));
+assert.equal(A.system({ ...facts, system: { total: 1e12, free: 2e10 } }, m, [], 10)[0].level, 'critical');
+// Verlauf und Stabilität
+assert.ok(Math.abs(A.drop([...Array(10).fill(100), ...Array(10).fill(90), ...Array(10).fill(70)]) - .3) < 1e-9); assert.equal(A.drop([1, 2, 3]), 0);
+assert.equal(A.stability(Array(120).fill(50)).value, 1); assert.ok(A.stability([...Array(60).fill(100), ...Array(60).fill(80)]).value < .97);
+// Rechenfehler werden gemeldet
+const bad = A.benchmark({ items: [{ id: 'cpu_hash', ok: false, verified: -1 }], score: { components: {} }, conditions: {} }, B); assert.equal(bad[0].level, 'critical');
+console.log('✓ Oberflächenlogik');

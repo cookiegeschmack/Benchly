@@ -1,0 +1,88 @@
+// Regeln, die Messwerte in verständliche Hinweise übersetzen. Ein Hinweis: {level, title, text, advice, action}
+// level: critical | warning | info | good
+(function (g) {
+  'use strict';
+  const GB = 1e9, gb = x => (x / GB).toLocaleString('de-DE', { maximumFractionDigits: x < 10 * GB ? 1 : 0 }) + ' GB', pct = x => Math.round(x * 100) + ' %';
+  const ORDER = { critical: 0, warning: 1, info: 2, good: 3 };
+  const sort = a => a.sort((x, y) => ORDER[x.level] - ORDER[y.level]);
+  const avg = a => a.reduce((s, x) => s + x, 0) / (a.length || 1);
+
+  /** Prozesse zu Programmen zusammenfassen. cpu wird zum Anteil am ganzen Prozessor (0…1). */
+  function group(list, threads) {
+    const m = new Map();
+    for (const p of list) {
+      const key = p.appPath || (p.system ? '§system' : p.path || p.name);
+      let e = m.get(key);
+      if (!e) m.set(key, e = { key, name: p.appPath ? p.app : p.system ? 'Betriebssystem' : p.name, path: p.appPath || (p.system ? '' : p.path), system: !p.appPath && p.system || /^\/System\//.test(p.appPath || ''), cpu: 0, mem: 0, io: 0, procs: [], self: false });
+      e.cpu += p.cpu / 100 / threads; e.mem += p.mem; e.io += p.io || 0; e.procs.push(p); if (p.self) e.self = true;
+    }
+    for (const e of m.values()) {
+      e.procs.sort((a, b) => b.cpu - a.cpu || b.mem - a.mem);
+      e.main = e.procs.find(p => p.appPath && p.path.startsWith(p.appPath + '/Contents/MacOS/')) || e.procs[0];
+      e.killable = e.key !== '§system' && !e.self && !!e.main.killable;
+      e.translated = !!(e.main && e.main.translated);
+    }
+    return [...m.values()];
+  }
+  /** Mehrere Stichproben mitteln, damit kurze Spitzen nicht als Problem gelten */
+  function average(samples, threads) {
+    const all = new Map();
+    samples.forEach(s => group(s, threads).forEach(e => { let a = all.get(e.key); if (!a) all.set(e.key, a = { e, cpu: [], mem: [], io: [] }); a.e = e; a.cpu.push(e.cpu); a.mem.push(e.mem); a.io.push(e.io); }));
+    return [...all.values()].map(a => Object.assign({}, a.e, { cpu: a.cpu.reduce((s, x) => s + x, 0) / samples.length, mem: avg(a.mem), io: avg(a.io), steady: a.cpu.length === samples.length ? Math.min(...a.cpu) : 0 }));
+  }
+
+  function system(f, metrics, apps, threads) {
+    const out = [], add = (level, title, text, advice, action) => out.push({ level, title, text, advice, action }), mem = metrics.memory || {}, days = f.uptime / 86400, sys = f.system || {};
+    if (f.thermal >= 2) add(f.thermal > 2 ? 'critical' : 'warning', 'Der Rechner ist sehr warm', 'Das System drosselt gerade die Leistung, um abzukühlen.', 'Lüftungsschlitze freihalten, nicht auf Decke oder Kissen stellen, anspruchsvolle Programme schließen.');
+    if (mem.pressure >= 4) add('critical', 'Der Arbeitsspeicher ist voll', `${gb(mem.used)} von ${gb(mem.total)} belegt, ${gb(mem.swap)} sind auf das Laufwerk ausgelagert.`, 'Schließe Programme mit hohem Speicherverbrauch.', { view: 'processes', sort: 'mem', label: 'Verbraucher zeigen' });
+    else if (mem.pressure === 2 || mem.swap > mem.total * .25) add('warning', 'Der Arbeitsspeicher ist knapp', `${gb(mem.used)} von ${gb(mem.total)} belegt, ${gb(mem.swap)} ausgelagert. Auslagern macht Programme träge.`, 'Schließe Programme, die du nicht brauchst.', { view: 'processes', sort: 'mem', label: 'Verbraucher zeigen' });
+    if (sys.total) {
+      const free = sys.free / sys.total;
+      if (free < .05 || sys.free < 8 * GB) add('critical', 'Das Laufwerk ist fast voll', `Nur noch ${gb(sys.free)} von ${gb(sys.total)} frei.`, 'Papierkorb leeren und große Dateien auslagern. Mindestens 10 % sollten frei sein.', { cmd: 'openSettings', args: { pane: 'storage' }, label: 'Speicher verwalten' });
+      else if (free < .1) add('warning', 'Wenig freier Speicherplatz', `Noch ${gb(sys.free)} von ${gb(sys.total)} frei.`, 'Unter 10 % freiem Platz wird das Laufwerk langsamer.', { cmd: 'openSettings', args: { pane: 'storage' }, label: 'Speicher verwalten' });
+    }
+    apps.filter(a => !a.system && !a.self && a.steady > .08).sort((a, b) => b.cpu - a.cpu).slice(0, 4).forEach(a => add(a.cpu > .25 ? 'warning' : 'info', `${a.name} braucht dauerhaft Rechenleistung`, `Im Schnitt ${pct(a.cpu)} des gesamten Prozessors. Das kostet Akku und kann andere Programme bremsen.`, a.killable ? 'Wenn du das Programm gerade nicht nutzt, beende es.' : '', { app: a.key, label: 'Ansehen' }));
+    apps.filter(a => !a.system && !a.self && a.mem > mem.total * .15).sort((a, b) => b.mem - a.mem).slice(0, 3).forEach(a => add(mem.pressure >= 2 ? 'warning' : 'info', `${a.name} belegt viel Arbeitsspeicher`, `${gb(a.mem)} von ${gb(mem.total)} (${pct(a.mem / mem.total)}).`, mem.pressure >= 2 ? 'Ein Neustart des Programms gibt den Speicher frei.' : 'Solange genug Speicher frei ist, ist das unproblematisch.', { app: a.key, label: 'Ansehen' }));
+    const bg = apps.find(a => a.key === '§system');
+    if (bg && bg.cpu > .2) { const p = bg.procs[0], x = g.ProcessDB ? g.ProcessDB.explain(p) : { text: '', tip: '' }; add('info', 'Das Betriebssystem arbeitet im Hintergrund', `Am meisten: ${p.name}. ${x.text}`, x.tip || 'Meist legt sich das nach einigen Minuten.', { app: bg.key, label: 'Ansehen' }); }
+    const rosetta = apps.filter(a => a.translated && !a.system);
+    if (rosetta.length) add('info', rosetta.length === 1 ? 'Ein Programm läuft übersetzt' : `${rosetta.length} Programme laufen übersetzt`, `${rosetta.slice(0, 4).map(a => a.name).join(', ')}: für Intel-Macs gebaut und dadurch langsamer.`, 'Prüfe, ob es eine Version für Apple-Chips gibt.');
+    if (days > 14) add('info', `Seit ${Math.floor(days)} Tagen nicht neu gestartet`, 'Mit der Zeit sammeln sich Reste von Programmen im Speicher an.', 'Ein Neustart räumt auf.');
+    const auto = f.autostart || [], orphan = auto.filter(a => a.missing);
+    if (orphan.length) add('info', `${orphan.length} verwaiste Autostart-${orphan.length === 1 ? 'Eintrag' : 'Einträge'}`, `Das zugehörige Programm gibt es nicht mehr: ${orphan.slice(0, 3).map(a => a.label).join(', ')}.`, 'Meist Reste gelöschter Programme. Sie bremsen kaum, können aber weg.', { cmd: 'openSettings', args: { pane: 'login' }, label: 'Anmeldeobjekte öffnen' });
+    if (auto.length > 12) add('info', `${auto.length} Programme starten automatisch mit`, 'Viele Helfer verlängern den Start und laufen dauerhaft im Hintergrund.', 'Schalte ab, was du nicht brauchst.', { cmd: 'openSettings', args: { pane: 'login' }, label: 'Anmeldeobjekte öffnen' });
+    if (f.lowPower) add('info', 'Der Stromsparmodus ist an', 'Der Rechner läuft absichtlich langsamer.', 'Für volle Leistung ausschalten.', { cmd: 'openSettings', args: { pane: 'battery' }, label: 'Batterie-Einstellungen' });
+    if (f.battery && f.battery.health > 0 && f.battery.health < .8) add('warning', 'Der Akku ist verschlissen', `Er schafft noch ${pct(f.battery.health)} der ursprünglichen Kapazität (${f.battery.cycles} Ladezyklen).`, 'Ein Tausch lohnt sich. Bei schwachem Akku kann der Rechner zudem drosseln.');
+    if (!out.some(x => x.level === 'critical' || x.level === 'warning')) add('good', 'Keine Probleme gefunden', 'Prozessor, Arbeitsspeicher, Laufwerk und Temperatur sind im grünen Bereich.', '');
+    return sort(out);
+  }
+
+  /** Auffälligkeiten in einem Benchmark-Ergebnis */
+  function benchmark(run, B) {
+    const out = [], add = (level, title, text, advice, action) => out.push({ level, title, text, advice, action }), c = run.conditions || {}, s = run.score.components, name = i => B.byId[i.id].name;
+    run.items.filter(i => i.verified === -1).forEach(i => add('critical', `${name(i)}: falsches Rechenergebnis`, 'Der Rechner hat sich verrechnet. Das darf nie passieren.', 'Übertaktung zurücknehmen und den Arbeitsspeicher prüfen lassen.'));
+    run.items.filter(i => !i.ok && !i.cancelled && i.verified !== -1).forEach(i => add('warning', `${name(i)} konnte nicht gemessen werden`, i.error || '', ''));
+    const drops = run.items.filter(i => i.ok && !/^disk|latency/.test(i.id) && i.drop > .1);
+    if (drops.length) { const w = drops.reduce((a, b) => (b.drop > a.drop ? b : a)); add(w.drop > .25 ? 'warning' : 'info', 'Die Leistung ließ während des Tests nach', `Am stärksten bei „${name(w)}“: ${pct(w.drop)} weniger am Ende als am Anfang.`, 'Meist ist Wärme die Ursache. Sorge für freie Lüftung und starte den Dauertest, um es genauer zu prüfen.'); }
+    if (c.thermalEnd >= 2) add('warning', 'Der Rechner wurde sehr warm', 'Das System hat die Leistung gedrosselt.', 'Rechner abkühlen lassen und Test wiederholen.');
+    if (c.idleCpu > .2) add('info', 'Beim Start liefen andere Programme', `Schon vor dem Test war der Prozessor zu ${pct(c.idleCpu)} ausgelastet. Das Ergebnis fällt dadurch niedriger aus.`, 'Andere Programme schließen und erneut testen.', { view: 'analysis', label: 'Verursacher finden' });
+    if (c.lowPower) add('info', 'Im Stromsparmodus gemessen', 'Der Rechner war absichtlich gedrosselt.', 'Stromsparmodus ausschalten und erneut testen.');
+    else if (c.battery && !c.battery.plugged) add('info', 'Im Akkubetrieb gemessen', 'Manche Notebooks sind ohne Netzteil langsamer.', 'Für vergleichbare Werte das Netzteil anschließen.');
+    const stutter = run.items.filter(i => i.ok && i.low1 && i.low1 < i.value * .4);
+    if (stutter.length) add('info', 'Einzelne Ruckler in der Grafik', `Bei ${stutter.map(i => `„${name(i)}“`).join(', ')} fielen die langsamsten Bilder unter 40 % des Durchschnitts.`, 'Häufig stören Programme im Hintergrund.');
+    const v = Object.entries(s);
+    if (v.length >= 3) { const [k, low] = v.reduce((a, b) => (b[1] < a[1] ? b : a)), rest = v.filter(x => x[0] !== k).map(x => x[1]).sort((a, b) => a - b), med = rest[Math.floor(rest.length / 2)]; if (low < med * .5) add('warning', `Schwachstelle: ${B.COMPONENTS[k].name}`, `Mit ${low.toLocaleString('de-DE')} Punkten deutlich langsamer als die übrigen Teile (${med.toLocaleString('de-DE')}).`, { gpu: 'Bei Spielen hilft eine niedrigere Auflösung.', cpu: 'Hintergrundprogramme schließen entlastet den Prozessor.', ram: 'Mehr oder schnellerer Arbeitsspeicher könnte helfen.', disk: 'Eine schnellere SSD bringt hier am meisten.' }[k]); }
+    const d = run.drive;
+    if (d && d.isUSB && d.usbSpeed <= 2) add('warning', 'Der USB-Stick läuft nur mit USB 2', 'Damit sind höchstens etwa 40 MB/s möglich.', 'Einen anderen Anschluss oder einen USB-3-Stick verwenden.');
+    if (!out.length) add('good', 'Keine Auffälligkeiten', 'Alle Tests liefen gleichmäßig und ohne Fehler.', '');
+    return sort(out);
+  }
+
+  /** Leistungsabfall: letztes Drittel gegen erstes Drittel des Verlaufs */
+  function drop(h) { if (!h || h.length < 12) return 0; const n = Math.floor(h.length / 3), a = avg(h.slice(0, n)), b = avg(h.slice(-n)); return a > 0 ? Math.max(0, 1 - b / a) : 0; }
+  /** Dauertest wie bei 3DMark: schwächster Abschnitt geteilt durch stärksten. Ab 97 % gilt der Rechner als stabil. */
+  function stability(h, parts = 12) { const n = Math.floor(h.length / parts); if (n < 1) return null; const m = [...Array(parts)].map((_, i) => avg(h.slice(i * n, (i + 1) * n))); return { value: Math.min(...m) / Math.max(...m), parts: m }; }
+
+  g.Analysis = { group, average, system, benchmark, drop, stability };
+  if (typeof module !== 'undefined') module.exports = g.Analysis;
+})(typeof window !== 'undefined' ? window : globalThis);

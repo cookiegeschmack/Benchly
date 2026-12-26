@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="app-version" content="0.1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; connect-src https://api.github.com">
+  <title>Benchly</title>
+  <link rel="stylesheet" href="uf/updatefeature.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-bench" viewBox="0 0 20 20"><path d="M3 17 5.4 9.5 7.6 17zM8.6 17 11 5.5 13 17zM14 17 16.6 2 18 17z"/></symbol>
+    <symbol id="i-results" viewBox="0 0 20 20"><path d="M3 4h9v2.4H3zM3 8.8h14v2.4H3zM3 13.6h6V16H3z"/></symbol>
+    <symbol id="i-analysis" viewBox="0 0 20 20"><path d="M2 11h3.6L8 4l3.6 12L14 9l1 2h3v2h-4.200L13.800 12.200 11.500 19 7.800 7.600 7 13H2z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-processes" viewBox="0 0 20 20"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11l6 3-6 3z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 20 20"><path d="M3 5h8v2H3zM14 3.500l3 2.500-3 2.500zM9 13h8v2H9zM6 11.500 3 14l3 2.500z"/></symbol>
+    <symbol id="i-gpu" viewBox="0 0 20 20"><path d="M10 2 17 14 10 18 3 14z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 20 20"><path d="M6 6h8v8H6zM8 2h1.500v3H8zM10.500 2H12v3h-1.500zM8 15h1.500v3H8zM10.500 15H12v3h-1.500zM2 8h3v1.500H2zM2 10.500h3V12H2zM15 8h3v1.500h-3zM15 10.500h3V12h-3z"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 20 20"><path d="M2 5h16v8H2zM3 14h2v2H3zM7 14h2v2H7zM11 14h2v2h-2zM15 14h2v2h-2z"/></symbol>
+    <symbol id="i-disk" viewBox="0 0 20 20"><path d="M4 3h12l2 9H2zM2 13h16v4H2z"/></symbol>
+    <symbol id="i-critical" viewBox="0 0 20 20"><path d="M10 1 19 18H1zM9 7v5h2V7zM9 13.500v2h2v-2z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 20 20"><path d="M10 1 19 18H1zM9 7v5h2V7zM9 13.500v2h2v-2z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-info" viewBox="0 0 20 20"><path d="M10 1a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM9 5v2h2V5zM9 8.500V15h2V8.500z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-good" viewBox="0 0 20 20"><path d="M10 1a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM5.500 10.200 9 13.700l5.800-6-1.500-1.400L9 10.800 7 8.800z" fill-rule="evenodd"/></symbol>
+  </svg>
+
+  <div id="app">
+    <nav id="side" aria-label="Bereiche">
+      <div class="brand"><img src="img/logo.svg" alt=""><span>Benchly</span></div>
+      <button data-view="bench" class="on"><svg><use href="#i-bench"/></svg>Benchmark</button>
+      <button data-view="results"><svg><use href="#i-results"/></svg>Ergebnisse</button>
+      <button data-view="analysis"><svg><use href="#i-analysis"/></svg>Analyse</button>
+      <button data-view="processes"><svg><use href="#i-processes"/></svg>Prozesse</button>
+      <button data-view="settings"><svg><use href="#i-settings"/></svg>Einstellungen</button>
+      <div class="spacer"></div>
+      <div id="stick" hidden></div>
+      <div id="ufbar"></div>
+    </nav>
+    <main>
+      <div id="notice" hidden></div>
+      <section id="v-bench" class="view on"></section>
+      <section id="v-results" class="view"></section>
+      <section id="v-analysis" class="view"></section>
+      <section id="v-processes" class="view"></section>
+      <section id="v-settings" class="view"></section>
+    </main>
+  </div>
+
+  <div id="live" hidden>
+    <canvas id="mosaic"></canvas>
+    <header>
+      <div><p id="l-step"></p><h1 id="l-name"></h1><p id="l-desc"></p></div>
+      <button class="btn" id="l-cancel">Abbrechen <kbd>esc</kbd></button>
+    </header>
+    <div id="l-main"><div class="big"><span id="l-value">–</span><span id="l-unit"></span></div><p id="l-sub"></p></div>
+    <aside id="l-panel" aria-label="Live-Werte"></aside>
+    <footer><div id="l-track"></div><p><span id="l-phase"></span><span id="l-left"></span></p></footer>
+  </div>
+
+  <div id="dialog" hidden><div class="back" data-close></div><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="d-title"><h2 id="d-title"></h2><p id="d-text"></p><div class="row end" id="d-actions"></div></div></div>
+  <div id="tip" role="tooltip" hidden></div>
+
+  <script src="js/demo.js"></script>
+  <script src="js/bridge.js"></script>
+  <script src="js/tests.js"></script>
+  <script src="js/processes-db.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/changelog.js"></script>
+  <script src="uf/updatefeature.js"></script>
+  <script src="uf/whatsnew.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/live.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
