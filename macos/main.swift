@@ -88,7 +88,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         switch cmd {
         case "startTest": runner.start(a, done: reply)
         case "cancelTest": runner.cancel(); reply(true)
-        case "session": runner.session(a["on"] as? Bool ?? false); if a["on"] as? Bool != true { runner.cleanup() }; reply(true)
+        case "session":
+            let on = a["on"] as? Bool ?? false
+            runner.session(on); if !on { runner.cleanup() }
+            fullscreen(on) { reply(true) }          // antwortet erst nach der Animation, damit sie nicht mitgemessen wird
+        case "openApps": reply(AppCloser.list())
+        case "closeApps": AppCloser.close((a["apps"] as? [[String: Any]]) ?? [], done: { reply(["remaining": $0]) })
         case "volumes": monitorQueue.async { reply(Drives.all()) }
         case "facts": processQueue.async { reply(SystemMonitor.facts()) }
         case "processes": processQueue.async { [processes] in reply(processes.sample()) }
@@ -114,6 +119,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
 
     // MARK: Fenster & Menü
+
+    private var fullscreenByUs = false, fullscreenDone: (() -> Void)?
+    /// Schaltet für Tests auf Vollbild und danach zurück. War das Fenster vorher schon im Vollbild, bleibt es dabei.
+    private func fullscreen(_ on: Bool, _ done: @escaping () -> Void) {
+        let isFull = window.styleMask.contains(.fullScreen)
+        if on { guard !isFull else { done(); return }; fullscreenByUs = true; NSApp.activate(ignoringOtherApps: true) }
+        else { let ours = fullscreenByUs; fullscreenByUs = false; guard ours, isFull else { done(); return } }
+        var called = false
+        let once = { [weak self] in if !called { called = true; self?.fullscreenDone = nil; done() } }
+        fullscreenDone = once
+        window.toggleFullScreen(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: once)     // Sicherheitsnetz, falls macOS den Wechsel ablehnt
+    }
+    func windowDidEnterFullScreen(_ n: Notification) { fullscreenDone?() }
+    func windowDidExitFullScreen(_ n: Notification) { fullscreenDone?() }
 
     func webView(_ w: WKWebView, decidePolicyFor n: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) { decisionHandler(n.request.url?.isFileURL == true ? .allow : .cancel) }
     func windowDidChangeOcclusionState(_ n: Notification) { stage.visible = window.occlusionState.contains(.visible); emit("visibility", ["visible": stage.visible]) }
@@ -142,7 +162,11 @@ final class StageView: NSView {
     private let metal: CAMetalLayer
     init(layer m: CAMetalLayer) { metal = m; super.init(frame: .zero); layer = m; wantsLayer = true }
     required init?(coder: NSCoder) { fatalError() }
-    private func resize() { let k = window?.backingScaleFactor ?? 2; metal.contentsScale = k; metal.drawableSize = CGSize(width: max(1, bounds.width * k), height: max(1, bounds.height * k)) }
+    /// Die Anzeige hat immer gleich viele Bildpunkte, egal ob Fenster, Vollbild oder 5K-Monitor. Sonst würde ein großer Bildschirm das Ergebnis drücken.
+    private func resize() {
+        let w = max(1, bounds.width), h = max(1, bounds.height), k = (Stage.displayPixels / (w * h)).squareRoot()
+        metal.drawableSize = CGSize(width: max(1, (w * k).rounded()), height: max(1, (h * k).rounded()))
+    }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); resize() }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); resize() }
 }

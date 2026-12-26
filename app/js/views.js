@@ -36,8 +36,9 @@
   }
   $('#v-bench').addEventListener('click', async e => {
     const s = e.target.closest('[data-seg] button'); if (s) { const v = s.dataset.v; g.Store.set(s.parentNode.dataset.seg, isNaN(v) ? v : Number(v)); return V.bench(); }
-    if (e.target.id === 'stress') { stressResult = await g.Live.stress(opt('stressTest'), opt('stressMin') * 60 * (g.DEMO_SPEED || 1)); return V.bench(); }
+    if (e.target.id === 'stress') { if (!await g.beforeTest()) return; stressResult = await g.Live.stress(opt('stressTest'), opt('stressMin') * 60 * (g.DEMO_SPEED || 1)); return V.bench(); }
     const b = e.target.closest('[data-run]'); if (!b) return; const k = b.dataset.run, tests = k === 'all' ? B.TESTS.map(t => t.id) : k === 'own' ? [...sel] : B.TESTS.filter(t => t.comp === k).map(t => t.id);
+    if (!await g.beforeTest()) return;
     const run = await g.Live.run(B.plan({ tests, cores: k === 'all' ? 'both' : opt('cores'), length: opt('length') }), { title: k === 'all' ? 'Gesamttest' : k === 'own' ? 'Eigene Auswahl' : B.COMPONENTS[k].name, volume: drive().path, drive: drive(), fileMB: fileMB() });
     if (run) { current = run; g.App.show('results'); } else toast('Test abgebrochen');
   });

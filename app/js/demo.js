@@ -5,6 +5,7 @@
   const P = (pid, name, app, cpu, mem, o = {}) => Object.assign({ pid, ppid: 1, name, app, appPath: app ? `/Applications/${app}.app` : undefined, path: app ? `/Applications/${app}.app/Contents/MacOS/${name}` : `/usr/libexec/${name}`, cpu: cpu * (.8 + Math.random() * .4), mem: mem * 1e6, io: 0, start: 1000 + pid, mine: true, killable: true, system: !app }, o);
   const info = { platform: 'mac', model: 'Demo', cpu: 'Demo-Prozessor', gpu: 'Demo-Grafik', threads: 10, ram: 16e9, os: 'Demo-System' };
   const vols = [{ path: '/', name: 'Macintosh HD', total: 494e9, free: 31e9, isSystem: true, format: 'APFS', bus: 'Apple Fabric' }, { path: '/Volumes/STICK', name: 'STICK', total: 64e9, free: 51e9, external: true, isUSB: true, usbSpeed: 3, format: 'ExFAT', bus: 'USB' }];
+  const apps = ['Firefox', 'Mail', 'Microsoft Word', 'Spotify'].map((name, i) => ({ pid: 700 + i, name, path: `/Applications/${name}.app`, asks: name === 'Microsoft Word' }));
   function metrics() { const cores = Array.from({ length: 10 }, () => Math.min(1, Math.max(0, load + (Math.random() - .5) * .2))); g.Bridge.emit('metrics', { cores, cpu: cores.reduce((a, b) => a + b) / 10, gpu: { load: Math.min(1, load * .8), memory: 1e9 }, memory: { total: 16e9, used: 11.8e9, swap: 4.6e9, pressure: 2 }, thermal: 0 }); }
   const cmds = {
     async startTest(a) {
@@ -13,6 +14,7 @@
       load = .12; return { id: a.id, ok: !cancel, cancelled: cancel, value: ref * k * .95, unit: t.unit, low1: t.unit === 'FPS' ? ref * k * .7 : undefined, threads: a.threads || 10, elapsed: T, verified: 1, bytesRead: /disk.*read/.test(a.id) ? 1.2e9 : 0, bytesWritten: /disk.*write/.test(a.id) ? 3e8 : 0 };
     },
     cancelTest() { cancel = true; return true; }, session: () => true, volumes: () => vols, saveSettings: () => true, listResults: () => saved, icon: () => null, reveal: () => true, openSettings: () => true, openData: () => true, openActivityMonitor: () => true,
+    openApps: () => apps.filter(a => !a.closed), closeApps(a) { apps.forEach(x => { if (a.apps.some(y => y.pid === x.pid) && (!x.asks || x.asked)) x.closed = true; else if (a.apps.some(y => y.pid === x.pid)) x.asked = true; }); return sleep(300).then(() => ({ remaining: a.apps.filter(y => !apps.find(x => x.pid === y.pid).closed).map(y => y.name) })); },
     installToDrive: () => ({ ok: true, message: 'Demo: nichts kopiert.' }),
     saveResult(a) { saved.unshift(a.data); return true; }, deleteResult(a) { saved.splice(saved.findIndex(x => x.id === a.id), 1); return true; },
     facts: () => ({ uptime: 26 * 86400, thermal: 0, system: vols[0], lowPower: false, battery: { health: .77, cycles: 912, plugged: true }, autostart: [{ label: 'com.example.alt', missing: true }] }),

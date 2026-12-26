@@ -21,7 +21,8 @@ Für Windows fehlt die Hülle, die unter macOS in `macos/` liegt:
 | Befehl | Zweck |
 |---|---|
 | `startTest {id, threads, seconds, volume, fileMB}` | einen Test ausführen, antwortet erst am Ende |
-| `cancelTest`, `session {on}` | abbrechen, Testreihe beginnen und beenden (Rechner wach halten, Testdatei löschen) |
+| `cancelTest`, `session {on}` | abbrechen, Testreihe beginnen und beenden (Vollbild, Rechner wach halten, Testdatei löschen); antwortet erst, wenn das Vollbild steht |
+| `openApps`, `closeApps {apps}` | offene Programme auflisten und höflich schließen, liefert die Namen der noch offenen |
 | `volumes`, `facts`, `processes`, `icon {path}` | Daten für Auswahl, Analyse und Prozessliste |
 | `terminate {pid, start, force}` | Prozess beenden; `start` verhindert Verwechslungen bei neu vergebenen Nummern |
 | `reveal`, `openSettings`, `openData`, `openActivityMonitor` | Datei zeigen, Systemeinstellungen, Datenordner, Task-Manager öffnen |

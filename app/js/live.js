@@ -6,7 +6,7 @@
   g.Live = { get running() { return !!active; }, get metrics() { return metrics; }, run, stress, cancel };
 
   function cancel() { if (!active || active.cancelled) return; active.cancelled = true; $('#l-phase').textContent = 'Wird beendet …'; g.Bridge.call('cancelTest'); }
-  $('#l-cancel').onclick = cancel; document.addEventListener('keydown', e => { if (e.key === 'Escape' && active) cancel(); });
+  $('#l-cancel').onclick = cancel; document.addEventListener('keydown', e => { if (e.key === 'Escape' && active) { e.preventDefault(); cancel(); } });
 
   g.Bridge.on('metrics', m => { metrics = m; if (active) { active.metrics.push(m); panel(); } });
   g.Bridge.on('live', d => {

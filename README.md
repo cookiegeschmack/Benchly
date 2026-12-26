@@ -12,7 +12,7 @@
 
 ## Benchmarks
 
-Alle Tests laufen einzeln, als eigene Auswahl oder nacheinander als **Gesamttest** (etwa 2 Minuten). Während des Tests zeigt Benchly live FPS oder Durchsatz, den Verlauf und die Auslastung von Prozessor, Grafik und Arbeitsspeicher.
+Alle Tests laufen einzeln, als eigene Auswahl oder nacheinander als **Gesamttest** (etwa 2 Minuten). Tests laufen automatisch im Vollbild. Vor dem Start fragt Benchly, ob es andere offene Programme schließen soll, das ist freiwillig. Während des Tests zeigt Benchly live FPS oder Durchsatz, den Verlauf und die Auslastung von Prozessor, Grafik und Arbeitsspeicher.
 
 | Bereich | Tests |
 |---|---|

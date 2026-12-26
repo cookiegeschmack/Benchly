@@ -8,6 +8,16 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.1.1',
+    date: '2026-12-26',
+    title: "Neu in dieser Version",
+    items: [
+      "Tests laufen automatisch im Vollbild und schalten danach zurück",
+      "Vor jedem Test kannst du andere offene Programme schließen lassen, musst aber nicht",
+      "Die Bildschirmgröße verfälscht das Grafik-Ergebnis kaum noch"
+    ]
+  },
+  {
     version: '0.1.0',
     date: '2026-12-26',
     title: 'Erste Version',

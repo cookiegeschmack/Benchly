@@ -20,6 +20,7 @@ struct GPUResult { var fps = 0.0, low1 = 0.0, minFps = 0.0, maxFps = 0.0, frames
 final class Stage {
     static let width = 2560, height = 1440
     static let sceneLength = 10.0
+    static let displayPixels: CGFloat = 2440 * 1600      // so groß war die Anzeige bei den Referenzmessungen
     static let shardCount = 200_000, particleCount = 2_000_000
 
     let device: MTLDevice?
