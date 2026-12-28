@@ -31,4 +31,7 @@ assert.ok(Math.abs(A.drop([...Array(10).fill(100), ...Array(10).fill(90), ...Arr
 assert.equal(A.stability(Array(120).fill(50), 12).value, 1); assert.ok(A.stability([...Array(60).fill(100), ...Array(60).fill(80)], 12).value < .97);
 // Rechenfehler werden gemeldet
 const bad = A.benchmark({ items: [{ id: 'cpu_hash', ok: false, verified: -1 }], score: { components: {} }, conditions: {} }, B); assert.equal(bad[0].level, 'critical');
+// Externes Laufwerk im Gesamttest verfälscht die Wertung des Rechners und wird gemeldet
+const onStick = { items: items(1), score: B.score(items(1)), conditions: {}, drive: { name: 'STICK', external: true } }; assert.ok(A.benchmark(onStick, B).some(f => f.level === 'warning' && f.title.includes('nicht gemessen')));
+assert.ok(!A.benchmark({ ...onStick, drive: { name: 'Macintosh HD', external: false } }, B).some(f => f.title.includes('nicht gemessen')));
 console.log('✓ Oberflächenlogik');

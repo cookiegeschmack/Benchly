@@ -8,6 +8,16 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.1.2',
+    date: '2026-12-28',
+    title: "Neu in dieser Version",
+    items: [
+      "Vom USB-Stick gestartet misst der Laufwerkstest jetzt den Rechner statt den Stick",
+      "Der Gesamttest bewertet immer den Rechner selbst, ein Stick lässt sich weiter einzeln testen",
+      "Vergleiche mit früheren Ergebnissen gelten nur noch für dasselbe Gerät"
+    ]
+  },
+  {
     version: '0.1.1',
     date: '2026-12-26',
     title: "Neu in dieser Version",

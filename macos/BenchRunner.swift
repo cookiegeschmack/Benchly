@@ -28,13 +28,17 @@ final class BenchRunner {
 
     // MARK: Testdatei
 
+    private var systemTemp: URL { FileManager.default.temporaryDirectory }     // liegt immer auf dem Systemlaufwerk
     private func testFile(volume: String?) -> String {
         let v = volume ?? "/"
-        if v == "/" || Drives.mountPoint(ofPath: storage.dir.path) == v { return storage.dir.appendingPathComponent(BenchRunner.testFileName).path }
+        let home = Drives.mountPoint(ofPath: storage.dir.path)
+        // „/“ meint das Laufwerk des Rechners. Läuft Benchly vom Stick, liegt der eigene Datenordner auf dem Stick und wäre das falsche Ziel.
+        if v == "/" { return (home.hasPrefix("/Volumes/") ? systemTemp : storage.dir).appendingPathComponent(BenchRunner.testFileName).path }
+        if v == home { return storage.dir.appendingPathComponent(BenchRunner.testFileName).path }
         return URL(fileURLWithPath: v).appendingPathComponent(BenchRunner.testFileName).path
     }
-    /// Nach einem Absturz liegen gebliebene Testdatei im eigenen Datenordner entfernen
-    private func removeLeftovers() { try? FileManager.default.removeItem(at: storage.dir.appendingPathComponent(BenchRunner.testFileName)) }
+    /// Nach einem Absturz liegen gebliebene Testdatei entfernen
+    private func removeLeftovers() { for d in [storage.dir, systemTemp] { try? FileManager.default.removeItem(at: d.appendingPathComponent(BenchRunner.testFileName)) } }
     func cleanup() { for f in usedFiles { try? FileManager.default.removeItem(atPath: f) }; usedFiles = [] }
 
     // MARK: Ablauf

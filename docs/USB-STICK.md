@@ -9,7 +9,7 @@
 | Format | exFAT, APFS oder Mac OS Extended | **exFAT**, weil Mac und Windows es lesen und beschreiben können |
 | Mac | macOS 12, Apple-Chip oder Intel | |
 
-- Benchly selbst belegt weniger als 10 MB. Der Laufwerkstest legt vorübergehend eine Testdatei von 256 MB an und braucht dafür rund 500 MB Luft.
+- Benchly selbst belegt weniger als 10 MB. Testest du den Stick selbst, kommt vorübergehend eine Testdatei von 256 MB dazu, dafür sollten rund 500 MB frei sein.
 - **NTFS** kann der Mac nur lesen. Solche Sticks vorher im Festplattendienstprogramm als exFAT formatieren. Dabei wird alles auf dem Stick gelöscht.
 - **FAT32** funktioniert für Benchly, erlaubt aber keine Dateien über 4 GB.
 
@@ -32,9 +32,13 @@ Benchly/
 
 ## Was gemessen wird
 
+Der Gesamttest bewertet immer den **Rechner**, an dem der Stick steckt. Auch der Laufwerkstest läuft auf dessen internem Laufwerk. Dafür legt Benchly dort vorübergehend eine Testdatei von 1 GB an und löscht sie danach wieder.
+
+Willst du wissen, wie schnell der **Stick** ist, wähle ihn unter „Einzelne Tests“ bei „Laufwerkstest auf“ aus und starte „Nur Laufwerk testen“. Die Auswahl gilt bis zum Beenden von Benchly.
+
 Solange Benchly vom Stick läuft, zeigt die Seitenleiste, wie viel seit dem Start gelesen und geschrieben wurde. Die Zahlen stammen direkt vom Laufwerk und enthalten deshalb auch Zugriffe von macOS. Im Ergebnis steht zusätzlich, wie viel der Laufwerkstest selbst übertragen hat.
 
-Jeder Schreibzugriff nutzt einen Stick minimal ab. Benchly schreibt pro Laufwerkstest auf externe Laufwerke darum nur rund 335 MB und speichert Einstellungen nur, wenn sich etwas ändert.
+Jeder Schreibzugriff nutzt einen Stick minimal ab. Testest du den Stick selbst, schreibt Benchly darum nur rund 335 MB und speichert Einstellungen nur, wenn sich etwas ändert.
 
 ## Spuren auf fremden Rechnern
 

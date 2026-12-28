@@ -75,6 +75,10 @@
     const v = Object.entries(s);
     if (v.length >= 3) { const [k, low] = v.reduce((a, b) => (b[1] < a[1] ? b : a)), rest = v.filter(x => x[0] !== k).map(x => x[1]).sort((a, b) => a - b), med = rest[Math.floor(rest.length / 2)]; if (low < med * .5) add('warning', `Schwachstelle: ${B.COMPONENTS[k].name}`, `Mit ${low.toLocaleString('de-DE')} Punkten deutlich langsamer als die übrigen Teile (${med.toLocaleString('de-DE')}).`, { gpu: 'Bei Spielen hilft eine niedrigere Auflösung.', cpu: 'Hintergrundprogramme schließen entlastet den Prozessor.', ram: 'Mehr oder schnellerer Arbeitsspeicher könnte helfen.', disk: 'Eine schnellere SSD bringt hier am meisten.' }[k]); }
     const d = run.drive;
+    if (d && d.external) {
+      if (run.score.total) add('warning', 'Das Laufwerk dieses Rechners wurde nicht gemessen', `Der Laufwerkstest lief auf „${d.name}“. Die Gesamtwertung passt deshalb nicht zu diesem Rechner.`, 'Starte den Gesamttest noch einmal. Er misst jetzt immer den Rechner selbst.');
+      else add('info', `Gemessen wurde „${d.name}“`, 'Die Laufwerkswerte gelten für dieses externe Laufwerk, nicht für den Rechner.', '');
+    }
     if (d && d.isUSB && d.usbSpeed <= 2) add('warning', 'Der USB-Stick läuft nur mit USB 2', 'Damit sind höchstens etwa 40 MB/s möglich.', 'Einen anderen Anschluss oder einen USB-3-Stick verwenden.');
     if (!out.length) add('good', 'Keine Auffälligkeiten', 'Alle Tests liefen gleichmäßig und ohne Fehler.', '');
     return sort(out);

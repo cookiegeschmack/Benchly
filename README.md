@@ -40,7 +40,7 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 ## USB-Stick
 
-Benchly läuft ohne Installation vom Stick. Ergebnisse bleiben dort, und die übertragene Datenmenge wird mitgezählt. Empfohlen: USB 3, exFAT, mindestens 1 GB frei. Einrichten in der App unter Einstellungen → USB-Stick. Details: [docs/USB-STICK.md](docs/USB-STICK.md)
+Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Den Stick selbst kannst du bei den Einzeltests als Ziel auswählen. Empfohlen: USB 3, exFAT, mindestens 1 GB frei. Einrichten in der App unter Einstellungen → USB-Stick. Details: [docs/USB-STICK.md](docs/USB-STICK.md)
 
 ## Updates
 
