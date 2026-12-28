@@ -57,7 +57,7 @@
   }
   function table(rows) {
     const groups = []; COLS.slice(2).forEach(c => { const l = groups[groups.length - 1]; if (l && l.name === c.group) l.n++; else groups.push({ name: c.group, n: 1, comp: c.comp }); });
-    return `<div class="wide"><table><thead><tr class="g"><th class="s1"></th><th class="s2"></th>${groups.map(x => `<th colspan="${x.n}" class="${x.comp ? 'c-' + x.comp : ''}"><span>${x.comp ? icon(x.comp) : ''}${x.name}</span></th>`).join('')}</tr>
+    return `<div class="datatable"><table><thead><tr class="g"><th class="s1"></th><th class="s2"></th>${groups.map(x => `<th colspan="${x.n}" class="${x.comp ? 'c-' + x.comp : ''}"><span>${x.comp ? icon(x.comp) : ''}${x.name}</span></th>`).join('')}</tr>
       <tr>${COLS.map((c, i) => `<th class="${i < 2 ? 's' + (i + 1) : ''} ${c.text ? '' : 'r'}" aria-sort="${col && col.k === c.k ? (col.up ? 'ascending' : 'descending') : 'none'}"><button data-col="${c.k}">${c.name}${c.unit ? ` <small>${c.unit}</small>` : ''}${col && col.k === c.k ? (col.up ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ r }) => `<tr data-id="${esc(r.id)}" class="${current && r.id === current.id ? 'on' : ''}">${COLS.map((c, i) => `<td class="${i < 2 ? 's' + (i + 1) : ''} ${c.text ? '' : 'r'}">${i ? esc(c.show ? c.show(r) : c.get(r)) : `<button data-id="${esc(r.id)}">${esc(c.show(r))}</button>`}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
@@ -94,13 +94,13 @@
     current = history.find(x => x.id === id) || current; if (solo && mode === 'table') { mode = 'one'; return V.results(); }
     drawDetail(); $$('.history [data-id]', root).forEach(b => b.classList.toggle('on', b.dataset.id === current.id)); (solo ? $('.detail', root) : $('main')).scrollTop = 0;
   }
-  const top = () => { if (solo) [$('.history', root), $('.wide', root)].forEach(x => { if (x) x.scrollTop = 0; }); };
+  const top = () => { if (solo) [$('.history', root), $('.datatable', root)].forEach(x => { if (x) x.scrollTop = 0; }); };
 
   root.addEventListener('click', async e => {
     const b = e.target.closest('button') || e.target.closest('tr[data-id]'); if (!b) return; const d = b.dataset;
     if (d.go) return g.App.show(d.go); if (d.reset != null) { F = Object.assign({}, NONE, F.sort === 'col' ? { sort: 'col' } : null); page = 0; return list(); } if (d.f) return act(current.findings[d.f]); if (d.id) return choose(d.id);
     if (d.page != null) { page = +d.page; list(); return top(); } if (d.mode) { mode = d.mode; return V.results(); }
-    if (d.col) { const c = colOf(d.col); if (col && col.k === d.col && F.sort === 'col') col.up = !col.up; else col = { k: d.col, up: !!c.text || c.unit === 'ns' }; F.sort = 'col'; page = 0; const w = $('.wide', root), x = w.scrollLeft; list(); $('.wide', root).scrollLeft = x; const again = $(`[data-col="${d.col}"]`, root); if (again) again.focus({ preventScroll: true }); return; }
+    if (d.col) { const c = colOf(d.col); if (col && col.k === d.col && F.sort === 'col') col.up = !col.up; else col = { k: d.col, up: !!c.text || c.unit === 'ns' }; F.sort = 'col'; page = 0; const w = $('.datatable', root), x = w.scrollLeft; list(); $('.datatable', root).scrollLeft = x; const again = $(`[data-col="${d.col}"]`, root); if (again) again.focus({ preventScroll: true }); return; }
     if (b.id === 'more') return call('openResults', { filter: Object.assign({}, F) });
     if (b.id === 'import') { b.disabled = true; b.textContent = 'Suche …'; let jump = false; try { const done = await g.importResults(machine); if (done) { jump = true; F = Object.assign({}, NONE, { device: done.devices.length === 1 ? done.devices[0] : '' }); await load(); current = history.find(x => done.ids.includes(x.id)) || null; } } catch (err) { toast('Import fehlgeschlagen: ' + (err.message || err)); } await V.results(); if (jump) { const h = $('.history', root); if (h) h.scrollIntoView({ block: 'center' }); } return; }
     if (b.id === 'copy') { const t = document.createElement('textarea'); t.value = asText(current); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); toast('Ergebnis kopiert'); }

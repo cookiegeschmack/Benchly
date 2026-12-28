@@ -8,6 +8,14 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.2.1',
+    date: '2026-12-28',
+    title: "Knöpfe in der Programmauswahl vor dem Test und im Importfenster werden wieder richtig angezeigt",
+    items: [
+      "Knöpfe in der Programmauswahl vor dem Test und im Importfenster werden wieder richtig angezeigt"
+    ]
+  },
+  {
     version: '0.2.0',
     date: '2026-12-28',
     title: 'Ergebnisse vom USB-Stick importieren',
