@@ -48,7 +48,8 @@
   $('#v-bench').addEventListener('change', e => { if (e.target.dataset.test) { sel[e.target.checked ? 'add' : 'delete'](e.target.dataset.test); g.Store.set('tests', [...sel]); V.bench(); } if (e.target.id === 'vol') { target = e.target.value; V.bench(); } });
 
   // ───────── Ergebnisse ─────────
-  let current = null, history = [], devs = [], only = '';   // only: Gerätefilter der Liste
+  let current = null, history = [], devs = [];
+  const NONE = { device: '', title: '', days: '', sort: 'new' }; let F = Object.assign({}, NONE);      // Filter der Liste, gilt bis zum Beenden
   const deviceOf = r => devs.find(d => d.results.some(x => x.id === r.id));
   /** Vergleichen nur auf demselben Rechner und demselben Laufwerk: Auf dem Stick sammeln sich Ergebnisse verschiedener Geräte. */
   const comparable = (a, b) => ['model', 'cpu', 'ram'].every(k => (a.machine || {})[k] === (b.machine || {})[k]) && (!a.machine.device || !b.machine.device || a.machine.device === b.machine.device) && (a.drive || {}).name === (b.drive || {}).name;
@@ -69,6 +70,19 @@
       <span class="parts"><span>${esc(x.title)}</span><small>${comps.filter(k => c[k]).map(k => `<span class="c-${k}" data-tip="${B.COMPONENTS[k].name}: ${n(c[k])} Punkte">${icon(k)}${n(c[k])}</span>`).join('')}</small></span>
       <span class="sum">${total ? `<b>${n(total)}</b><small>Punkte</small>` : '<small>ohne Gesamtwertung</small>'}</span></button>`;
   }
+  /** Filterleiste und Zeilen zeichnen. Das geöffnete Ergebnis darüber bleibt dabei stehen. */
+  function list() {
+    const order = ['Gesamttest', ...comps.map(c => B.COMPONENTS[c].name), 'Eigene Auswahl'], rank = t => (order.indexOf(t) + 1 || 99), titles = [...new Set(history.map(x => x.title))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'de'));
+    if (F.title && !titles.includes(F.title)) F.title = '';
+    const rows = g.Import.filter(history.map(r => ({ r, device: (deviceOf(r) || {}).key, points: headline(r) })), F), active = F.device || F.title || F.days !== '';
+    const pickOne = (k, label, opts) => `<label>${label}<select data-filter="${k}" class="${F[k] !== NONE[k] ? 'changed' : ''}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(F[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    $('#v-results .filters').innerHTML = `<h2>Bisherige Tests <span class="muted num">${active ? `${n(rows.length)} von ${n(history.length)}` : n(history.length)}</span></h2>${active ? '<button class="btn quiet" data-reset>Filter zurücksetzen</button>' : ''}<div>
+      ${pickOne('device', 'Gerät', [['', 'Alle Geräte'], ...devs.map(d => [d.key, `${d.name}${d.own ? ', dieser Rechner' : ''} (${n(d.results.length)})`])])}
+      ${pickOne('title', 'Test', [['', 'Alle Tests'], ...titles.map(t => [t, `${t} (${n(history.filter(x => x.title === t).length)})`])])}
+      ${pickOne('days', 'Zeitraum', [['', 'Alle'], ['0', 'Heute'], ['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['365', 'Letztes Jahr']])}
+      ${pickOne('sort', 'Sortierung', [['new', 'Neueste zuerst'], ['old', 'Älteste zuerst'], ['high', 'Meiste Punkte'], ['low', 'Wenigste Punkte']])}</div>`;
+    $('#v-results .history').innerHTML = rows.map(x => entry(x.r, current && x.r.id === current.id)).join('') || '<div class="empty">Kein Test passt zu diesen Filtern.</div>';
+  }
   function findings(list) { return `<div class="findings">${list.map((f, i) => `<div class="finding s-${f.level}"><svg aria-label="${{ critical: 'Kritisch', warning: 'Warnung', info: 'Hinweis', good: 'In Ordnung' }[f.level]}"><use href="#i-${f.level}"/></svg><div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>${f.advice ? `<p class="a">${esc(f.advice)}</p>` : ''}</div>${f.action ? `<button class="btn" data-f="${i}">${esc(f.action.label)}</button>` : ''}</div>`).join('')}</div>`; }
   function act(f) { const a = f.action; if (a.cmd) call(a.cmd, a.args || {}); else { if (a.app) openKeys.add(a.app); if (a.sort) sort = a.sort; focusKey = a.app || null; g.App.show(a.view || 'processes'); } }
 
@@ -76,8 +90,8 @@
     history = (await call('listResults')).filter(x => x && x.machine && Array.isArray(x.items)).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).map(x => Object.assign(x, { score: B.score(x.items) })).map(x => Object.assign(x, { findings: A.benchmark(x, B) }));   // immer nach den aktuellen Regeln bewerten
     const el = $('#v-results'), r = (current && history.find(x => x.id === current.id)) || current || history[0];
     if (!r) { el.innerHTML = `<div class="head"><h1>Ergebnisse</h1></div><div class="panel empty">Noch kein Test gelaufen.<br><button class="btn primary" data-go="bench">Zum Benchmark</button> <button class="btn" id="import">Vom USB-Stick importieren</button></div>`; return; }
-    devs = g.Import.devices(history, machine); if (only && !devs.some(d => d.key === only)) only = '';
-    const dev = deviceOf(r) || { name: r.machine.cpu, own: true, machine: r.machine }, foreign = !dev.own, listed = only ? devs.find(d => d.key === only).results : history;
+    devs = g.Import.devices(history, machine); if (F.device && !devs.some(d => d.key === F.device)) F.device = '';
+    const dev = deviceOf(r) || { name: r.machine.cpu, own: true, machine: r.machine }, foreign = !dev.own;
     current = r; const s = r.score, h = headline(r), t = h && B.tier(h), prev = history.find(x => Date.parse(x.date) < Date.parse(r.date) && x.title === r.title && headline(x) && comparable(x, r)), max = Math.max(11500, ...Object.values(s.components)) * 1.02, d = r.data || {}, delta = prev && h ? h / headline(prev) - 1 : null;
     el.innerHTML = `<div class="head"><div><h1>${esc(r.title)}</h1><p>${date(r.date)}, ${esc(dev.name)}${dev.own ? '' : `<br>${esc([dev.machine.name && dev.machine.modelName, r.machine.cpu, ram(r.machine.ram), r.machine.os].filter(Boolean).join(', '))}${r.imported ? `. Importiert am ${date(r.imported.at)}` : ''}`}${r.demo ? '. Demo-Modus: alle Werte sind simuliert.' : ''}</p></div><div class="row"><button class="btn" id="import">Importieren</button><button class="btn" id="copy">Als Text kopieren</button><button class="btn quiet" id="del">Löschen</button></div></div>
       <div class="score"><div>${wing(s.components)}</div><div class="stack">${h ? `<div><div class="n">${n(h)}</div><p>${s.total ? 'Punkte insgesamt' : 'Punkte'}${delta != null ? `, ${delta >= 0 ? '+' : '−'}${n(Math.abs(delta) * 100, 1)} % gegenüber ${date(prev.date)}` : ''}</p><p class="tier">${t.name}</p><p class="muted">${s.total ? t.text : 'Eine Gesamtwertung gibt es, wenn alle Tests gelaufen sind.'}</p></div>` : `<p class="muted">Eine Gesamtwertung gibt es, wenn alle Tests gelaufen sind.</p>`}
@@ -85,19 +99,20 @@
       <h2 class="gap" style="margin-bottom:12px">Auffälligkeiten</h2>${findings(foreign ? r.findings.map(f => Object.assign({}, f, { action: null })) : r.findings)}
       <h2 class="gap" style="margin-bottom:8px">Alle Messwerte</h2><table><thead><tr><th>Test</th><th class="r">Durchschnitt</th><th class="r">Langsamste 1 %</th><th class="r">Punkte</th><th class="r">Verlauf</th></tr></thead><tbody>${comps.map(c => { const it = r.items.filter(i => B.byId[i.id].comp === c); return it.length ? `<tr class="group c-${c}"><td colspan="5">${icon(c)}${B.COMPONENTS[c].name}${c === 'disk' && r.drive ? ` <span class="muted" style="font-weight:400">gemessen: ${esc(r.drive.name)}${r.drive.external ? ', nicht dieser Rechner' : ''}</span>` : ''}</td></tr>${it.map(row).join('')}` : ''; }).join('')}</tbody></table>
       ${d.read || d.written ? `<h2 class="gap" style="margin-bottom:12px">Übertragene Datenmenge</h2><div class="panel pad"><dl class="facts" style="margin:0"><div><dt>Laufwerk</dt><dd>${esc((r.drive || {}).name || '')}${(r.drive || {}).isUSB ? ' (USB)' : ''}</dd></div><div><dt>Vom Test gelesen</dt><dd>${bytes(d.read)}</dd></div><div><dt>Vom Test geschrieben</dt><dd>${bytes(d.written)}</dd></div>${d.deviceRead ? `<div><dt>Laufwerk insgesamt im Testzeitraum</dt><dd>${bytes(d.deviceRead)} gelesen, ${bytes(d.deviceWritten)} geschrieben</dd></div>` : ''}${r.stick ? `<div><dt>Benchly-Stick seit Programmstart</dt><dd>${bytes(r.stick.read)} gelesen, ${bytes(r.stick.written)} geschrieben</dd></div>` : ''}</dl></div>` : ''}
-      <div class="row gap" style="margin-bottom:12px;justify-content:space-between"><h2>Bisherige Tests</h2>${devs.length > 1 ? `<label class="row small muted">Gerät<select id="only"><option value="">Alle Geräte (${n(history.length)})</option>${devs.map(d => `<option value="${esc(d.key)}" ${d.key === only ? 'selected' : ''}>${esc(d.name)}${d.own ? ', dieser Rechner' : ''} (${n(d.results.length)})</option>`).join('')}</select></label>` : ''}</div><div class="panel history">${listed.map(x => entry(x, x.id === r.id)).join('')}</div>`;
+      <div class="filters gap"></div><div class="panel history"></div>`;
+    list();
     $$('.spark', el).forEach(c => { const [id, one] = c.dataset.h.split(':'), i = r.items.find(x => x.id === id && !!x.single === !!one); line(c, i.history, { color: color(B.byId[id].comp), fmt: v => `${val(v)} ${B.byId[id].unit}` }); });
   };
   function asText(r) { return [`Benchly ${r.version}: ${r.title} vom ${date(r.date)}`, `${r.machine.cpu}, ${ram(r.machine.ram)} RAM, ${r.machine.gpu}, ${r.machine.os}`, r.score.total ? `Gesamt: ${n(r.score.total)} Punkte (${B.tier(r.score.total).name})` : '', ...comps.filter(c => r.score.components[c]).map(c => `${B.COMPONENTS[c].name}: ${n(r.score.components[c])}`), '', ...r.items.filter(i => i.ok).map(i => `${B.COMPONENTS[B.byId[i.id].comp].name} / ${B.byId[i.id].name}${i.single ? ' (ein Kern)' : ''}: ${val(i.value)} ${B.byId[i.id].unit}`)].filter((x, i, a) => x || a[i - 1]).join('\n'); }
   $('#v-results').addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) return g.App.show(b.dataset.go); if (b.dataset.f) return act(current.findings[b.dataset.f]);
+    const b = e.target.closest('button'); if (!b) return; if (b.dataset.go) return g.App.show(b.dataset.go); if (b.dataset.reset != null) { F = Object.assign({}, NONE); return list(); } if (b.dataset.f) return act(current.findings[b.dataset.f]);
     if (b.dataset.id) { current = history.find(x => x.id === b.dataset.id); await V.results(); $('main').scrollTop = 0; }
-    if (b.id === 'import') { b.disabled = true; b.textContent = 'Suche …'; let jump = false; try { const done = await g.importResults(machine); if (done) { jump = true; only = done.devices.length === 1 ? done.devices[0] : ''; current = null; history = await call('listResults'); current = history.filter(x => done.ids.includes(x.id)).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0] || null; } } catch (err) { toast('Import fehlgeschlagen: ' + (err.message || err)); } await V.results(); if (jump) { const h = $('#v-results .history'); if (h) h.scrollIntoView({ block: 'center' }); } return; }
+    if (b.id === 'import') { b.disabled = true; b.textContent = 'Suche …'; let jump = false; try { const done = await g.importResults(machine); if (done) { jump = true; F = Object.assign({}, NONE, { device: done.devices.length === 1 ? done.devices[0] : '' }); current = null; history = await call('listResults'); current = history.filter(x => done.ids.includes(x.id)).sort((x, y) => Date.parse(y.date) - Date.parse(x.date))[0] || null; } } catch (err) { toast('Import fehlgeschlagen: ' + (err.message || err)); } await V.results(); if (jump) { const h = $('#v-results .history'); if (h) h.scrollIntoView({ block: 'center' }); } return; }
     if (b.id === 'copy') { const t = document.createElement('textarea'); t.value = asText(current); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); toast('Ergebnis kopiert'); }
     if (b.id === 'del' && await ask('Ergebnis löschen?', `„${current.title}“ vom ${date(current.date)} wird endgültig gelöscht.`, [{ value: 'y', label: 'Löschen', kind: 'danger' }])) { await call('deleteResult', { id: current.id }); current = null; V.results(); }
   });
 
-  $('#v-results').addEventListener('change', e => { if (e.target.id === 'only') { only = e.target.value; const d = devs.find(x => x.key === only); if (d) current = d.results[0]; V.results(); } });
+  $('#v-results').addEventListener('change', e => { const k = e.target.dataset.filter; if (k) { F[k] = e.target.value; list(); const again = $(`#v-results [data-filter="${k}"]`); if (again) again.focus(); } });
 
   // ───────── Analyse ─────────
   let report = null, checking = false; const threads = machine.threads || 1, sleep = ms => new Promise(r => setTimeout(r, ms));

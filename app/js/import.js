@@ -55,6 +55,13 @@
   /** Freie Kennung finden, damit nie ein vorhandenes Ergebnis überschrieben wird */
   function freeId(id, used) { if (!used.has(id)) return id; const base = id.replace(/^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}).*$/, '$1'); let n = 2; while (used.has(`${base}-${n}`)) n++; return `${base}-${n}`; }
 
-  g.Import = { clean, key, devices, split, freeId };
+  /** Liste filtern und sortieren. rows: [{r, device, points}], f: {device, title, days, sort}. days: '' = alle, 0 = heute, sonst Anzahl Tage */
+  function filter(rows, f, now = Date.now()) {
+    const today = new Date(now); today.setHours(0, 0, 0, 0); const from = f.days === '' || f.days == null ? -Infinity : +f.days === 0 ? +today : now - f.days * 864e5, t = x => Date.parse(x.r.date);
+    const by = { new: (a, b) => t(b) - t(a), old: (a, b) => t(a) - t(b), high: (a, b) => (b.points || -1) - (a.points || -1) || t(b) - t(a), low: (a, b) => (a.points || Infinity) - (b.points || Infinity) || t(b) - t(a) };
+    return rows.filter(x => (!f.device || x.device === f.device) && (!f.title || x.r.title === f.title) && t(x) >= from).sort(by[f.sort] || by.new);
+  }
+
+  g.Import = { clean, key, devices, split, freeId, filter };
   if (typeof module !== 'undefined') module.exports = g.Import;
 })(typeof window !== 'undefined' ? window : globalThis);
