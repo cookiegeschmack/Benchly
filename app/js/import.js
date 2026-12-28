@@ -37,7 +37,7 @@
     const keyOf = m => { const s = ids.get(type(m)); return m.device || (s && s.size === 1 ? [...s][0] : type(m)); }, map = new Map(), mine = own && own.cpu ? keyOf(own) : null;
     for (const r of results) { const k = keyOf(r.machine); let d = map.get(k); if (!d) map.set(k, d = { key: k, results: [], own: k === mine }); d.results.push(r); }
     for (const d of map.values()) {
-      d.results.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)); const m = d.machine = Object.assign({}, ...d.results.map(r => r.machine).reverse());
+      d.results.sort((a, b) => Date.parse(b.date) - Date.parse(a.date)); const m = d.machine = Object.assign({}, d.own ? { name: own.name, modelName: own.modelName } : {}, ...d.results.map(r => r.machine).reverse());
       d.name = m.name || [m.modelName || (m.platform === 'win' ? 'Windows-PC' : 'Mac'), m.cpu].join(' mit ');
     }
     return [...map.values()].sort((a, b) => b.own - a.own || Date.parse(b.results[0].date) - Date.parse(a.results[0].date));

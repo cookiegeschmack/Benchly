@@ -13,7 +13,7 @@ window.APP_CHANGELOG = [
     title: 'Ergebnisse vom USB-Stick importieren',
     items: [
       'Ergebnisse vom USB-Stick mit einem Klick importieren: Geräte und einzelne Tests auswählen, Doppelte werden erkannt',
-      'Die Ergebnisliste zeigt, von welchem Gerät ein Test stammt, und lässt sich nach Gerät filtern',
+      'Die Ergebnisliste zeigt Datum, Gerät, Ausstattung und Einzelpunkte auf einen Blick und lässt sich nach Gerät filtern',
       'Vom USB-Stick gestartet misst der Laufwerkstest jetzt den Rechner statt den Stick',
       'Vergleiche mit früheren Ergebnissen gelten nur noch für dasselbe Gerät'
     ]
