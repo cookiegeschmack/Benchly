@@ -14,6 +14,12 @@
       load = .12; return { id: a.id, ok: !cancel, cancelled: cancel, value: ref * k * .95, unit: t.unit, low1: t.unit === 'FPS' ? ref * k * .7 : undefined, threads: a.threads || 10, elapsed: T, verified: 1, bytesRead: /disk.*read/.test(a.id) ? 1.2e9 : 0, bytesWritten: /disk.*write/.test(a.id) ? 3e8 : 0 };
     },
     cancelTest() { cancel = true; return true; }, session: () => true, volumes: () => vols, saveSettings: () => true, listResults: () => saved, icon: () => null, reveal: () => true, openSettings: () => true, openData: () => true, openActivityMonitor: () => true,
+    importScan() {
+      const mk = (id, date, machine, f) => ({ id, date, title: 'Gesamttest', version: '0.1.1', machine, conditions: {}, items: g.Bench.TESTS.flatMap(t => [{ id: t.id, ok: true, value: t.lower ? t.ref / f : t.ref * f }].concat(t.cores ? [{ id: t.id, ok: true, single: true, value: t.ref1 * f }] : [])) });
+      const air = { cpu: 'Apple M1', model: 'MacBookAir10,1', modelName: 'MacBook Air', name: 'MacBook Air von Lisa', device: 'aaaaaaaaaaaa', ram: 8589934592, os: 'macOS 15.2' }, mini = { cpu: 'Apple M2', model: 'Mac14,3', modelName: 'Mac mini', ram: 17179869184, os: 'macOS 14.6' }, imac = { cpu: 'Intel Core i5-10500', model: 'iMac20,1', modelName: 'iMac', ram: 17179869184, os: 'macOS 13.7' };
+      return sleep(300).then(() => ({ denied: [], sources: [{ name: 'STICK', broken: 1, results: [mk('2026-12-20_10-00-00', '2026-12-20T09:00:00.000Z', air, .42), mk('2026-12-21_10-00-00', '2026-12-21T09:00:00.000Z', air, .43), mk('2026-12-22_16-30-00', '2026-12-22T15:30:00.000Z', mini, .55), mk('2026-12-23_18-00-00', '2026-12-23T17:00:00.000Z', imac, .2)] }] }));
+    },
+    importChoose: () => ({ cancelled: true }),
     openApps: () => apps.filter(a => !a.closed), closeApps(a) { apps.forEach(x => { if (a.apps.some(y => y.pid === x.pid) && (!x.asks || x.asked)) x.closed = true; else if (a.apps.some(y => y.pid === x.pid)) x.asked = true; }); return sleep(300).then(() => ({ remaining: a.apps.filter(y => !apps.find(x => x.pid === y.pid).closed).map(y => y.name) })); },
     installToDrive: () => ({ ok: true, message: 'Demo: nichts kopiert.' }),
     saveResult(a) { saved.unshift(a.data); return true; }, deleteResult(a) { saved.splice(saved.findIndex(x => x.id === a.id), 1); return true; },

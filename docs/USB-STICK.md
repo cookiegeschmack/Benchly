@@ -40,6 +40,16 @@ Solange Benchly vom Stick läuft, zeigt die Seitenleiste, wie viel seit dem Star
 
 Jeder Schreibzugriff nutzt einen Stick minimal ab. Testest du den Stick selbst, schreibt Benchly darum nur rund 335 MB und speichert Einstellungen nur, wenn sich etwas ändert.
 
+## Ergebnisse importieren
+
+1. Stick am eigenen Rechner anstecken und Benchly öffnen (die Version auf dem Rechner, nicht die auf dem Stick).
+2. Ergebnisse → **Importieren**. Fragt macOS nach dem Zugriff auf das Laufwerk, mit „Erlauben“ antworten.
+3. Geräte auswählen. Mit dem Pfeil rechts klappst du ein Gerät auf und kannst einzelne Tests abwählen.
+
+Benchly erkennt Doppelte an Zeitpunkt, Gerät und Messwerten, auch wenn eine Datei umbenannt wurde. Du kannst denselben Stick also beliebig oft importieren. Beschädigte Dateien werden übersprungen und gemeldet. Auf dem Stick wird dabei nichts verändert oder gelöscht.
+
+Damit sich Geräte unterscheiden lassen, steht seit Version 0.2.0 in jedem Ergebnis der Computername und eine anonyme Kennung. Ältere Ergebnisse erkennt Benchly nur an Modell, Chip und Arbeitsspeicher. Zwei baugleiche Rechner erscheinen dort als ein Gerät.
+
 ## Spuren auf fremden Rechnern
 
 Ergebnisse, Einstellungen und Update-Daten bleiben auf dem Stick. macOS selbst kann kleine Dateien anlegen, zum Beispiel einen Cache für die Fensterdarstellung. Darauf hat Benchly keinen Einfluss.

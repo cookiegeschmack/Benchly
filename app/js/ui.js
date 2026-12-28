@@ -16,7 +16,7 @@
   function ask(title, text, actions, extra = {}) {   // extra: {html, ready} für eigene Inhalte zwischen Text und Knöpfen
     return new Promise(done => {
       const d = $('#dialog'), before = document.activeElement; $('#d-title').textContent = title; $('#d-text').textContent = text; $('#d-extra').innerHTML = extra.html || ''; $('#d-extra').onchange = null; $('.box', d).classList.toggle('wide', !!extra.html);
-      $('#d-actions').innerHTML = `<button class="btn quiet" data-close>Abbrechen</button>` + actions.map(a => `<button class="btn ${a.kind || ''}" data-v="${esc(a.value)}">${esc(a.label)}</button>`).join('');
+      $('#d-actions').innerHTML = `<button class="btn quiet" data-close>${esc(extra.cancel || 'Abbrechen')}</button>` + actions.map(a => `<button class="btn ${a.kind || ''}" data-v="${esc(a.value)}">${esc(a.label)}</button>`).join('');
       const end = v => { d.hidden = true; d.onclick = null; document.removeEventListener('keydown', key, true); if (before && before.focus) before.focus(); done(v); };
       const key = e => { if (e.key === 'Escape') { e.stopPropagation(); end(null); } };
       d.onclick = e => { const b = e.target.closest('[data-v]'); if (b) end(b.dataset.v); else if (e.target.closest('[data-close]')) end(null); };

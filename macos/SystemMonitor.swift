@@ -3,6 +3,8 @@ import Foundation
 import IOKit
 import IOKit.ps
 import Metal
+import CryptoKit
+import UniformTypeIdentifiers
 
 func sysctlString(_ name: String) -> String? {
     var n = 0; guard sysctlbyname(name, nil, &n, nil, 0) == 0, n > 0 else { return nil }
@@ -74,6 +76,24 @@ final class SystemMonitor {
                 "plugged": (p["ExternalConnected"] as? Bool) ?? false]
     }
 
+    /// „Mac16,8“ → „MacBook Pro“
+    static func modelName(_ code: String) -> String? {
+        guard !code.isEmpty, let t = UTType(tag: code, tagClass: UTTagClass(rawValue: "com.apple.device-model-code"), conformingTo: nil), !t.isDynamic else { return nil }
+        return t.localizedDescription
+    }
+    /// Ältere Ergebnisse kennen nur das Kürzel. Beim Lesen ergänzen, die Datei bleibt unverändert.
+    static func withModelName(_ o: [String: Any]) -> [String: Any] {
+        guard var m = o["machine"] as? [String: Any], m["modelName"] == nil, let n = modelName(m["model"] as? String ?? "") else { return o }
+        m["modelName"] = n; var r = o; r["machine"] = m; return r
+    }
+    /// Kennung zum Wiedererkennen eines Geräts. Nur ein gekürzter Hash, die echte Hardware-Kennung wird nirgends gespeichert.
+    private static let deviceID: String? = {
+        let e = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice")); guard e != 0 else { return nil }
+        defer { IOObjectRelease(e) }
+        guard let u = IORegistryEntryCreateCFProperty(e, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? String else { return nil }
+        return SHA256.hash(data: Data("benchly-geraet-\(u)".utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+    }()
+
     static func machine() -> [String: Any] {
         let v = ProcessInfo.processInfo.operatingSystemVersion
         var d: [String: Any] = ["platform": "mac", "model": sysctlString("hw.model") ?? "Mac", "cpu": sysctlString("machdep.cpu.brand_string") ?? "Prozessor",
@@ -81,6 +101,9 @@ final class SystemMonitor {
                                 "os": "macOS \(v.majorVersion).\(v.minorVersion)" + (v.patchVersion > 0 ? ".\(v.patchVersion)" : ""), "gpu": MTLCreateSystemDefaultDevice()?.name ?? "Keine Grafikeinheit"]
         if let p = sysctlInt("hw.perflevel0.physicalcpu"), let e = sysctlInt("hw.perflevel1.physicalcpu") { d["perfCores"] = p; d["effCores"] = e }
         d["translated"] = sysctlInt("sysctl.proc_translated") == 1
+        if let n = modelName(d["model"] as? String ?? "") { d["modelName"] = n }
+        if let n = Host.current().localizedName { d["name"] = n }
+        if let id = deviceID { d["device"] = id }
         return d
     }
 

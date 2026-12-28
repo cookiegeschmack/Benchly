@@ -27,6 +27,7 @@ Für Windows fehlt die Hülle, die unter macOS in `macos/` liegt:
 | `terminate {pid, start, force}` | Prozess beenden; `start` verhindert Verwechslungen bei neu vergebenen Nummern |
 | `reveal`, `openSettings`, `openData`, `openActivityMonitor` | Datei zeigen, Systemeinstellungen, Datenordner, Task-Manager öffnen |
 | `installToDrive {volume}` | auf USB-Stick kopieren |
+| `importScan`, `importChoose` | Ergebnisse auf externen Laufwerken oder in einem gewählten Ordner lesen. Geprüft und verglichen wird in `app/js/import.js` |
 | `saveSettings`, `saveResult`, `listResults`, `deleteResult` | Speichern |
 
 Ereignisse der Hülle: `Bridge.emit('live', …)` rund 20-mal pro Sekunde während eines Tests, `Bridge.emit('metrics', …)` zweimal pro Sekunde.

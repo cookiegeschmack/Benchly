@@ -112,7 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "openData": NSWorkspace.shared.open(storage.dir); reply(true)
         case "saveSettings": attempt { try self.storage.saveSettings(a["data"] as? [String: Any] ?? [:]); return true }
         case "saveResult": attempt { try self.storage.saveResult(str("id"), a["data"] as? [String: Any] ?? [:]); return true }
-        case "listResults": reply(storage.listResults())
+        case "listResults": reply(storage.listResults().map(SystemMonitor.withModelName))
+        case "importScan": DispatchQueue.global(qos: .userInitiated).async { [storage] in reply(ResultImporter.scan(own: storage.results)) }
+        case "importChoose": ResultImporter.choose(window: window, own: storage.results, done: reply)
         case "deleteResult": attempt { try self.storage.deleteResult(str("id")); return true }
         default: replyHandler(nil, "Unbekannter Befehl: \(cmd)")
         }

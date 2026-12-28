@@ -34,4 +34,17 @@ const bad = A.benchmark({ items: [{ id: 'cpu_hash', ok: false, verified: -1 }], 
 // Externes Laufwerk im Gesamttest verfälscht die Wertung des Rechners und wird gemeldet
 const onStick = { items: items(1), score: B.score(items(1)), conditions: {}, drive: { name: 'STICK', external: true } }; assert.ok(A.benchmark(onStick, B).some(f => f.level === 'warning' && f.title.includes('nicht gemessen')));
 assert.ok(!A.benchmark({ ...onStick, drive: { name: 'Macintosh HD', external: false } }, B).some(f => f.title.includes('nicht gemessen')));
+// Import: Prüfen, Doppelte, Geräte
+const I = req('../app/js/import.js'), mac = { cpu: 'Apple M1', model: 'MacBookAir10,1', ram: 8589934592 }, res = (id, o = {}) => ({ id, date: '2026-12-27T10:00:00.000Z', title: 'Gesamttest', version: '0.1.1', machine: mac, items: items(.4), conditions: {}, ...o });
+const a1 = res('2026-12-27_11-00-00'), same = structuredClone({ ...a1, id: '2026-12-27_11-00-00-2' }), later = res('2026-12-27_12-00-00', { date: '2026-12-27T11:00:00.000Z' });
+let sp = I.split([a1, same, later], [], null); assert.equal(sp.fresh, 2); assert.equal(sp.devices.length, 1);                      // gleiche Messung unter anderem Namen zählt einmal
+sp = I.split([a1, later], [I.clean(a1)], null); assert.deepEqual([sp.fresh, sp.known, sp.devices[0].fresh.length, sp.devices[0].known], [1, 1, 1, 1]);
+sp = I.split([a1], [I.clean(a1)], null); assert.equal(sp.fresh, 0); assert.equal(sp.devices[0].known, 1);
+assert.equal(I.split([a1, res('2026-12-27_11-00-00', { machine: { ...mac, cpu: 'Apple M2' } })], [], null).devices.length, 2);         // gleiche Uhrzeit, anderes Gerät
+const dev = (d, id, t) => res(id, { date: t, machine: { ...mac, device: d, name: 'Mac ' + d[0] } }), x1 = dev('aaaaaaaaaaaa', '2026-12-27_13-00-00', '2026-12-27T12:00:00.000Z'), x2 = dev('bbbbbbbbbbbb', '2026-12-27_14-00-00', '2026-12-27T13:00:00.000Z');
+assert.equal(I.devices([x1, a1].map(I.clean)).length, 1); assert.equal(I.devices([x1, x2].map(I.clean)).length, 2); assert.equal(I.devices([x1, x2, a1].map(I.clean)).length, 3); assert.equal(I.devices([I.clean(a1)], { ...mac, device: 'aaaaaaaaaaaa' })[0].own, true);
+// Kaputtes und Untergeschobenes
+for (const bad of [null, {}, res('../../x'), res('2026-12-27_11-00-00', { demo: true }), res('2026-12-27_11-00-00', { items: [] }), res('2026-12-27_11-00-00', { items: [{ id: '__proto__', ok: true, value: 1 }] }), res('2026-12-27_11-00-00', { date: 'gestern' }), res('2026-12-27_11-00-00', { machine: {} })]) assert.equal(I.clean(bad), null);
+const odd = I.clean(res('2026-12-27_11-00-00', { evil: 1, title: 'x'.repeat(500), items: [{ id: 'gpu_hall', ok: true, value: 70, unit: '<b>', history: [1, 'x', null, 2] }, { id: 'cpu_hash', ok: true, value: 'viel' }] })); assert.equal(odd.evil, undefined); assert.equal(odd.title.length, 60); assert.equal(odd.items[0].unit, 'FPS'); assert.deepEqual(odd.items[0].history, [1, 2]); assert.equal(odd.items[1].ok, false);
+assert.equal(I.freeId('2026-12-27_11-00-00', new Set(['2026-12-27_11-00-00', '2026-12-27_11-00-00-2'])), '2026-12-27_11-00-00-3');
 console.log('✓ Oberflächenlogik');

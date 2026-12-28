@@ -8,13 +8,14 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
-    version: '0.1.2',
+    version: '0.2.0',
     date: '2026-12-28',
-    title: "Neu in dieser Version",
+    title: 'Ergebnisse vom USB-Stick importieren',
     items: [
-      "Vom USB-Stick gestartet misst der Laufwerkstest jetzt den Rechner statt den Stick",
-      "Der Gesamttest bewertet immer den Rechner selbst, ein Stick lässt sich weiter einzeln testen",
-      "Vergleiche mit früheren Ergebnissen gelten nur noch für dasselbe Gerät"
+      'Ergebnisse vom USB-Stick mit einem Klick importieren: Geräte und einzelne Tests auswählen, Doppelte werden erkannt',
+      'Die Ergebnisliste zeigt, von welchem Gerät ein Test stammt, und lässt sich nach Gerät filtern',
+      'Vom USB-Stick gestartet misst der Laufwerkstest jetzt den Rechner statt den Stick',
+      'Vergleiche mit früheren Ergebnissen gelten nur noch für dasselbe Gerät'
     ]
   },
   {
