@@ -5,6 +5,8 @@
   g.App = { show(v) { $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v)); $$('#side [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); $('main').scrollTop = 0; return g.Views[v](); } };
   $('#side').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) g.App.show(b.dataset.view); });
 
+  if (g.Bridge.solo) { document.body.classList.add('solo'); document.title = 'Alle Ergebnisse'; g.App.show('results'); return; }
+
   const notes = []; if (!g.Bridge.native) { notes.push('Demo-Modus im Browser: Alle Werte sind simuliert.'); g.Demo.start(); }
   if (boot.translocated) notes.push('macOS hat Benchly in einem geschützten Zwischenspeicher gestartet. Verschiebe Benchly einmal im Finder in einen anderen Ordner und öffne es erneut, damit Ergebnisse am richtigen Ort landen.');
   if (boot.gpuError) notes.push(boot.gpuError + ' Grafiktests sind nicht möglich.');

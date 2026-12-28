@@ -2,10 +2,12 @@
 (function (g) {
   'use strict';
   const handler = g.webkit && g.webkit.messageHandlers && g.webkit.messageHandlers.benchly;
-  const subs = {};
+  const subs = {}, demoWindow = !handler && new URLSearchParams(g.location.search).get('fenster') === 'ergebnisse';
   g.Bridge = {
     native: !!handler,
     boot: g.__BENCHLY__ || {},
+    solo: g.__BENCHLY_WINDOW__ === 'results' || demoWindow,      // eigenes Fenster „Alle Ergebnisse“
+    filter: g.__BENCHLY_FILTER__ || {},
     call(cmd, args = {}) { return handler ? handler.postMessage({ cmd, args }) : g.Demo.call(cmd, args); },
     on(name, fn) { (subs[name] = subs[name] || []).push(fn); },
     emit(name, data) { (subs[name] || []).forEach(f => f(data)); }
@@ -17,7 +19,7 @@
   const flush = () => { clearTimeout(timer); timer = null; return g.Bridge.call('saveSettings', { data }).catch(() => {}); };
   g.Store = {
     get: (k, d) => (k in data ? data[k] : d),
-    set(k, v) { data[k] = v; clearTimeout(timer); timer = setTimeout(flush, 400); }
+    set(k, v) { data[k] = v; if (g.Bridge.solo) return; /* Einstellungen speichert nur das Hauptfenster */ clearTimeout(timer); timer = setTimeout(flush, 400); }
   };
   // Der Updater nutzt localStorage: beim Start zurückspielen, Änderungen mitschreiben.
   try {

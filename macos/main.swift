@@ -28,30 +28,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func applicationDidFinishLaunching(_ n: Notification) {
         if storage.portable { driveStart = Drives.counters(ofPath: driveHome) }
-        let uc = WKUserContentController()
-        uc.addScriptMessageHandler(self, contentWorld: .page, name: "benchly")
-        for name in UpdateManager.messageNames { uc.add(self, name: name) }
-        uc.addUserScript(WKUserScript(source: updater.bootstrapJS() + "window.__BENCHLY__ = \(json(bootInfo()));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        let cfg = WKWebViewConfiguration(); cfg.userContentController = uc
-        cfg.websiteDataStore = .nonPersistent()             // keine Spuren auf fremden Rechnern; Einstellungen liegen in Benchly-Daten
-        if prototype { cfg.preferences.setValue(true, forKey: "developerExtrasEnabled") }
-        web = WKWebView(frame: .zero, configuration: cfg)
-        web.setValue(false, forKey: "drawsBackground"); web.navigationDelegate = self; web.autoresizingMask = [.width, .height]
+        web = makeWeb()
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1220, height: 800), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = prototype ? "Benchly Prototyp" : "Benchly"; window.titleVisibility = .hidden; window.titlebarAppearsTransparent = true
-        window.minSize = NSSize(width: 960, height: 640); window.appearance = NSAppearance(named: .darkAqua); window.backgroundColor = NSColor(red: 0.043, green: 0.051, blue: 0.075, alpha: 1)
-        window.isReleasedWhenClosed = false; window.delegate = self
-        let root = NSView(frame: window.contentLayoutRect), canvas = StageView(layer: stage.layer)
-        for v in [canvas, web!] as [NSView] { v.frame = root.bounds; v.autoresizingMask = [.width, .height]; root.addSubview(v) }
-        window.contentView = root; window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        window = makeWindow(prototype ? "Benchly Prototyp" : "Benchly", size: NSSize(width: 1220, height: 800), min: NSSize(width: 960, height: 640), views: [StageView(layer: stage.layer), web])
+        window.delegate = self; window.center(); window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
 
         updater.webView = web; updater.window = window
         runner.onLive = { [weak self] d in self?.emit("live", d) }
         buildMenu()
+        load(web); startMetrics(); updater.runLaunchChecks()
+    }
+
+    /// Web-Oberfläche erzeugen. `extra`: zusätzliche Startwerte, z. B. für das Ergebnisfenster
+    private func makeWeb(extra: String = "") -> WKWebView {
+        let uc = WKUserContentController()
+        uc.addScriptMessageHandler(self, contentWorld: .page, name: "benchly")
+        if extra.isEmpty { for name in UpdateManager.messageNames { uc.add(self, name: name) } }      // Updates betreffen nur das Hauptfenster
+        uc.addUserScript(WKUserScript(source: updater.bootstrapJS() + "window.__BENCHLY__ = \(json(bootInfo()));" + extra, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let cfg = WKWebViewConfiguration(); cfg.userContentController = uc
+        cfg.websiteDataStore = .nonPersistent()             // keine Spuren auf fremden Rechnern; Einstellungen liegen in Benchly-Daten
+        if prototype { cfg.preferences.setValue(true, forKey: "developerExtrasEnabled") }
+        let w = WKWebView(frame: .zero, configuration: cfg)
+        w.setValue(false, forKey: "drawsBackground"); w.navigationDelegate = self
+        return w
+    }
+    private func load(_ w: WKWebView) {
         let dir = Bundle.main.resourceURL!.appendingPathComponent("app", isDirectory: true)
-        web.loadFileURL(dir.appendingPathComponent("index.html"), allowingReadAccessTo: dir)
-        startMetrics(); updater.runLaunchChecks()
+        w.loadFileURL(dir.appendingPathComponent("index.html"), allowingReadAccessTo: dir)
+    }
+    private func makeWindow(_ title: String, size: NSSize, min: NSSize, views: [NSView]) -> NSWindow {
+        let w = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        w.title = title; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true; w.minSize = min; w.isReleasedWhenClosed = false
+        w.appearance = NSAppearance(named: .darkAqua); w.backgroundColor = NSColor(red: 0.043, green: 0.051, blue: 0.075, alpha: 1)
+        let root = NSView(frame: w.contentLayoutRect)
+        for v in views { v.frame = root.bounds; v.autoresizingMask = [.width, .height]; root.addSubview(v) }
+        w.contentView = root; return w
+    }
+
+    // MARK: Eigenes Fenster „Alle Ergebnisse“, öffnet sich nur über „Mehr anzeigen“ oder das Menü
+
+    private var resultsWindow: NSWindow?, resultsWeb: WKWebView?
+    private func openResults(_ filter: [String: Any]?) {
+        let f = (filter ?? [:]).compactMapValues { $0 as? String }
+        if let w = resultsWindow {
+            if filter != nil { resultsWeb?.evaluateJavaScript("window.Bridge&&Bridge.emit('resultsFilter',\(json(f)))") }
+            w.makeKeyAndOrderFront(nil); return
+        }
+        let v = makeWeb(extra: "window.__BENCHLY_WINDOW__ = 'results'; window.__BENCHLY_FILTER__ = \(json(f));"); resultsWeb = v
+        let screen = window.screen?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let w = makeWindow("Alle Ergebnisse", size: NSSize(width: min(1440, screen.width - 60), height: min(880, screen.height - 60)), min: NSSize(width: 900, height: 560), views: [v])
+        resultsWindow = w; w.center(); load(v); w.makeKeyAndOrderFront(nil)
+    }
+    @objc private func showResults() { openResults(nil) }
+    /// Dem jeweils anderen Fenster mitteilen, dass sich Ergebnisse geändert haben
+    private func resultsChanged(except: WKWebView?) {
+        for w in [web, resultsWeb] where w !== except { w?.evaluateJavaScript("window.Bridge&&Bridge.emit('resultsChanged',{})") }
     }
 
     private func bootInfo() -> [String: Any] {
@@ -111,11 +142,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "installToDrive": DispatchQueue.global(qos: .userInitiated).async { reply(PortableInstaller.install(to: str("volume"))) }
         case "openData": NSWorkspace.shared.open(storage.dir); reply(true)
         case "saveSettings": attempt { try self.storage.saveSettings(a["data"] as? [String: Any] ?? [:]); return true }
-        case "saveResult": attempt { try self.storage.saveResult(str("id"), a["data"] as? [String: Any] ?? [:]); return true }
+        case "saveResult": attempt { try self.storage.saveResult(str("id"), a["data"] as? [String: Any] ?? [:]); self.resultsChanged(except: m.webView); return true }
         case "listResults": reply(storage.listResults().map(SystemMonitor.withModelName))
         case "importScan": DispatchQueue.global(qos: .userInitiated).async { [storage] in reply(ResultImporter.scan(own: storage.results)) }
         case "importChoose": ResultImporter.choose(window: window, own: storage.results, done: reply)
-        case "deleteResult": attempt { try self.storage.deleteResult(str("id")); return true }
+        case "deleteResult": attempt { try self.storage.deleteResult(str("id")); self.resultsChanged(except: m.webView); return true }
+        case "openResults": openResults(a["filter"] as? [String: Any] ?? [:]); reply(true)
         default: replyHandler(nil, "Unbekannter Befehl: \(cmd)")
         }
     }
@@ -147,6 +179,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         return .terminateLater
     }
     func applicationWillTerminate(_ n: Notification) { runner.cleanup() }
+    /// Klick aufs Dock-Symbol holt das Hauptfenster zurück, falls nur noch das Ergebnisfenster offen ist
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows: Bool) -> Bool { if !window.isVisible { window.makeKeyAndOrderFront(nil) }; return true }
     @objc private func checkForUpdates() { updater.triggerManualCheck() }
 
     private func buildMenu() {
@@ -154,7 +188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         func menu(_ title: String, _ items: [(String, Selector?, String)]) { let i = NSMenuItem(), m = NSMenu(title: title); for (t, s, k) in items { t == "-" ? m.addItem(.separator()) : { _ = m.addItem(withTitle: t, action: s, keyEquivalent: k) }() }; i.submenu = m; main.addItem(i) }
         menu(name, [("Über \(name)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""), ("Nach Updates suchen…", #selector(checkForUpdates), "u"), ("-", nil, ""), ("\(name) ausblenden", #selector(NSApplication.hide(_:)), "h"), ("\(name) beenden", #selector(NSApplication.terminate(_:)), "q")])
         menu("Bearbeiten", [("Kopieren", #selector(NSText.copy(_:)), "c"), ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a")])
-        menu("Fenster", [("Im Dock ablegen", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Vollbild", #selector(NSWindow.toggleFullScreen(_:)), "f"), ("Schließen", #selector(NSWindow.performClose(_:)), "w")])
+        menu("Fenster", [("Alle Ergebnisse", #selector(showResults), "e"), ("-", nil, ""), ("Im Dock ablegen", #selector(NSWindow.performMiniaturize(_:)), "m"), ("Vollbild", #selector(NSWindow.toggleFullScreen(_:)), "f"), ("Schließen", #selector(NSWindow.performClose(_:)), "w")])
         NSApp.mainMenu = main
     }
 }
