@@ -109,7 +109,7 @@ struct Disk : Kernel {
     const size_t block = random() ? kSmall : kBig; Aligned buf(kBig); Rng r(uint32_t(t) + 900);
     auto *w = reinterpret_cast<uint32_t *>(buf.p); for (size_t i = 0; i < kBig / 4; i++) w[i] = r.next();   // nicht komprimierbar
     const uint64_t rndLimit = uint64_t(64) << 20;     // höchstens 64 MB Zufalls-Schreiben, schont USB-Sticks
-    Flusher safe{c.cfg.external != 0 && writes() && !random()}; uint32_t small = 0;
+    Flusher safe{c.cfg.external != 0 && writes() && !random()}; uint32_t writeCount = 0;
     while (!c.stop) {
       uint64_t off;
       if (random()) {
@@ -124,7 +124,7 @@ struct Disk : Kernel {
       int64_t n = f.io(buf.p, block, off, writes());
       if (n != int64_t(block)) { fail(c, writes() ? "Schreibfehler: " : "Lesefehler: "); break; }
       (writes() ? c.bytesWritten : c.bytesRead).fetch_add(block, std::memory_order_relaxed);
-      if (random() && writes() && c.cfg.external && ++small % 16 == 0) f.flush();      // sonst würden alle kleinen Zugriffe nur gesammelt
+      if (random() && writes() && c.cfg.external && ++writeCount % 16 == 0) f.flush();      // sonst würden alle kleinen Zugriffe nur gesammelt
       safe.wrote(f, block); c.add(t, random() ? 1 : block);
     }
     if (writes() && t == 0 && !failed) f.sync();
