@@ -40,8 +40,8 @@ if (-not $NoTest) {
   } finally { Pop-Location }
   $cli = Join-Path $build 'core\benchly-cli.exe'; $tmp = Join-Path ([IO.Path]::GetTempPath()) "benchly-pruefung-$PID"; New-Item -ItemType Directory -Force $tmp | Out-Null; $file = Join-Path $tmp 'disk.tmp'
   try {
-    foreach ($a in @('cpu', '--seconds', '0.4'), @('cpu', '--seconds', '0.3', '--threads', '1'), @('ram', '--seconds', '0.4'), @('disk', '--seconds', '0.5', '--mb', '64', '--file', $file)) { & $cli @a; if ($LASTEXITCODE) { Stop-Build "Rechenkern: $($a -join ' ')" } }
-    if (Test-Path $file) { Stop-Build 'Testdatei wurde nicht gelöscht.' }
+    foreach ($a in @('cpu', '--seconds', '0.4'), @('cpu', '--seconds', '0.3', '--threads', '1'), @('ram', '--seconds', '0.4'), @('disk', '--seconds', '0.5', '--mb', '64', '--file', $file), @('disk', '--seconds', '0.5', '--mb', '64', '--external', '--file', $file)) { & $cli @a; if ($LASTEXITCODE) { Stop-Build "Rechenkern: $($a -join ' ')" } }
+    if ((Test-Path $file) -or (Test-Path "$file.kopie")) { Stop-Build 'Testdatei wurde nicht gelöscht.' }
     & $cli disk_seq_read --file (Join-Path $tmp 'fehlt.tmp') | Out-Null; if (-not $LASTEXITCODE) { Stop-Build 'Fehlende Testdatei wurde nicht gemeldet.' }
     Write-Host '✓ Rechenkern'
     foreach ($s in 'gpu_shards', 'gpu_hall', 'gpu_particles') {

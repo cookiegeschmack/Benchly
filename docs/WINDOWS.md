@@ -39,7 +39,7 @@ Die Rechner dort haben keine Grafikkarte. `BENCHLY_ALLOW_WARP=1` lässt Direct3D
 |---|---|
 | `main.cpp` | Fenster, WebView2, Befehle der Oberfläche, Vollbild, Ergebnisfenster |
 | `Stage.cpp`, `Shaders.hlsl` | drei Grafiktests in Direct3D 12, Bilder der Prozessortests |
-| `BenchRunner.cpp` | führt einen Test nach dem anderen aus, meldet Live-Werte, verwaltet die Testdatei |
+| `BenchRunner.cpp` | führt einen Test nach dem anderen aus, meldet Live-Werte, verwaltet die Testdatei und beim USB-Stick-Test ihre Kopie |
 | `SystemMonitor.cpp`, `ProcessMonitor.cpp`, `Drives.cpp` | Systemwerte, Prozesse, Programme schließen, Laufwerke |
 | `Storage.cpp`, `ResultImporter.cpp`, `PortableInstaller.cpp`, `UpdateManager.cpp` | Speichern, Import, USB-Stick, Updates |
 | `Assets.cpp` | liest die Oberfläche und die Shader aus der exe |
@@ -72,7 +72,7 @@ Mit der Umgebungsvariable `BENCHLY_UPDATE_FEED` liest der Prototyp Updates von e
 
 ## Stand
 
-Geprüft auf einem PC mit Ryzen 5 3600, GeForce RTX 2080 und Windows 11. Noch nicht geprüft sind Grafik von AMD und Intel, Notebooks mit Akku, Windows 10, ein echter USB-Stick und die Direct3D-Prüfschicht.
+Geprüft auf einem PC mit Ryzen 5 3600, GeForce RTX 2080 und Windows 11. Noch nicht geprüft sind Grafik von AMD und Intel, Notebooks mit Akku, Windows 10, die Direct3D-Prüfschicht und ein echter USB-Stick. Vom USB-Stick-Test (seit 0.3.0) prüft das Build-Skript nur den Rechenkern, und zwar auf einem normalen Laufwerk.
 
 Für eine Veröffentlichung fehlt noch:
 

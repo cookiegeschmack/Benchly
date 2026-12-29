@@ -5,7 +5,7 @@
 #include <algorithm>
 
 BenchRunner::BenchRunner(Stage &s, Storage &t) : stage(s), storage(t) {
-  std::error_code e; for (const fs::path &d : {storage.dir, systemTemp()}) fs::remove(d / testFileName, e);      // nach einem Absturz liegen geblieben
+  std::error_code e; for (const fs::path &d : {storage.dir, systemTemp()}) { fs::remove(d / testFileName, e); fs::remove(copyOf(d / testFileName), e); }      // nach einem Absturz liegen geblieben
 }
 
 /// Während einer Testreihe Bildschirm und Rechner wach halten
@@ -25,6 +25,8 @@ fs::path BenchRunner::testFile(const fs::path &root) const {
   const fs::path home = Drives::rootOf(storage.dir); if (root == home) return storage.dir / testFileName;
   return (root == Drives::systemRoot() ? systemTemp() : root) / testFileName;      // nie direkt nach C:\, dort fehlen die Rechte
 }
+/// Diesen Namen vergibt der Rechenkern beim Kopiertest
+fs::path BenchRunner::copyOf(const fs::path &file) { fs::path p = file; p += L".kopie"; return p; }
 void BenchRunner::cleanup() { std::error_code e; for (auto &f : used) fs::remove(f, e); used.clear(); }
 
 // ───────── Ablauf ─────────
@@ -54,11 +56,13 @@ void BenchRunner::runCore(int test, const std::string &id, double seconds, const
   background([this, test, id, seconds, a, done] {
     auto no = [&](const char *t) { done({{"id", id}, {"ok", false}, {"error", t}}); }; bl_config c{}; c.test = test; c.threads = int32_t(num(a, "threads")); c.seconds = seconds; std::string path; fs::path root;
     if (startsWith(wide(id), L"disk_")) {
-      root = Drives::resolve(str(a, "volume", "/")); const fs::path f = testFile(root); path = utf8(f); c.file_bytes = uint64_t(std::max(16.0, num(a, "fileMB", 512))) << 20; const json info = Drives::describe(root);
+      root = Drives::resolve(str(a, "volume", "/")); const fs::path f = testFile(root); path = utf8(f); c.file_bytes = uint64_t(std::max(16.0, num(a, "fileMB", 512))) << 20; const json info = Drives::describe(root); const uint64_t room = uint64_t(num(info, "free"));
       if (!info.contains("total")) return no("Das Laufwerk ist nicht mehr angeschlossen.");
       if (flag(info, "readOnly")) return no("Das Laufwerk ist schreibgeschützt.");
-      if (id == "disk_seq_write" && uint64_t(num(info, "free")) < c.file_bytes + (uint64_t(200) << 20)) return no("Zu wenig freier Speicherplatz für die Testdatei.");
-      std::lock_guard<std::mutex> l(m); used.insert(f);
+      c.external = flag(info, "external");      // Geschriebenes laufend sichern, sonst misst der Test nur den Zwischenspeicher
+      if (id == "disk_seq_write" && room < c.file_bytes + (uint64_t(200) << 20)) return no("Zu wenig freier Speicherplatz für die Testdatei.");
+      if (id == "disk_copy") { std::error_code e; uint64_t size = fs::file_size(f, e); if (e) size = 0; if (room < size + (uint64_t(50) << 20)) return no("Zu wenig freier Speicherplatz für die Kopie."); }
+      std::lock_guard<std::mutex> l(m); used.insert(f); if (id == "disk_copy") used.insert(copyOf(f));
     }
     const auto before = path.empty() ? std::nullopt : Drives::counters(root); c.file = path.c_str(); bl_job *j = bl_start(&c); if (!j) return no("Der Test konnte nicht gestartet werden.");
     { std::lock_guard<std::mutex> l(m); job = j; }

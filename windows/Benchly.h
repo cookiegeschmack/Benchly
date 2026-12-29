@@ -68,7 +68,7 @@ public:
 private:
   static constexpr const wchar_t *testFileName = L".benchly-test.tmp";
   Stage &stage; Storage &storage; std::mutex m; bl_job *job = nullptr; bool gpu = false; std::atomic<bool> busy{false}; bool awake = false; std::set<fs::path> used;
-  fs::path testFile(const fs::path &root) const; static fs::path systemTemp();
+  fs::path testFile(const fs::path &root) const; static fs::path systemTemp(); static fs::path copyOf(const fs::path &file);
   void runGpu(const std::string &id, double seconds, Reply done);
   void runCore(int test, const std::string &id, double seconds, const json &a, Reply done);
 };
