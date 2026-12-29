@@ -59,3 +59,4 @@ try { Copy-Item (Join-Path $build 'out\Benchly Prototyp.exe') $proto -Force; Cop
 $v = (Get-Item $proto).VersionInfo.ProductVersion
 Write-Host "🧪 Prototyp v$v liegt bereit: $proto"; Write-Host "   Zum Weitergeben:            $(Join-Path $dist 'Benchly.exe')"
 if (-not $NoOpen) { Start-Process $proto }
+exit 0      # sonst bliebe der Fehlercode der absichtlich fehlenden Testdatei stehen und GitHub meldete einen Fehler

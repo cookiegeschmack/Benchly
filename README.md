@@ -6,7 +6,7 @@
 
 **[⤓ Benchly für macOS herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.dmg)** · [Alle Versionen](https://github.com/cookiegeschmack/Benchly/releases)
 
-> Die Windows-Version läuft, ist aber noch nicht im Release. Bis dahin lässt sie sich [selbst bauen](docs/WINDOWS.md).
+> Die Windows-Version liegt ab dem nächsten Release als `Benchly.exe` neben der DMG. Bis dahin lässt sie sich [selbst bauen](docs/WINDOWS.md).
 
 ![Live-Ansicht während des Grafiktests „Splittersturm“](docs/bilder/live.jpg)
 
@@ -82,7 +82,7 @@ scripts/publish_release.sh                      # getesteten Prototyp veröffent
 
 Unter Windows baut, prüft und startet `scripts\build_windows.ps1` den Prototyp. Welche Werkzeuge dafür nötig sind, steht in [docs/WINDOWS.md](docs/WINDOWS.md).
 
-Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `publish_release.sh` veröffentlicht nur einen Stand, der genau so als Prototyp gebaut wurde, und fragt vorher nach.
+Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `publish_release.sh` veröffentlicht nur einen Stand, der genau so als Prototyp gebaut wurde, und fragt vorher nach. GitHub baut danach die `Benchly.exe` und legt sie nach einigen Minuten dazu.
 
 | Ordner | Inhalt |
 |---|---|

@@ -27,6 +27,12 @@ Die Version steht nur in `app/index.html`. CMake lädt beim ersten Mal das WebVi
 
 **Der Compiler ist wichtig.** Gebaut wird mit clang-cl. Mit dem Microsoft-Compiler rechnet der Physiktest auf demselben PC rund viermal langsamer, weil dieser die Schleifen nicht vektorisiert. Die Punkte wären dann nicht mit dem Mac vergleichbar. CMake bricht deshalb bei jedem anderen Compiler ab.
 
+## Build auf GitHub
+
+`.github/workflows/windows.yml` baut mit demselben Skript bei jedem Push auf `main`, bei Pull Requests und bei jedem neuen Release. Die exe liegt danach 14 Tage beim jeweiligen Lauf unter „Artifacts“. Bei einem Release kommt sie zusätzlich als `Benchly.exe` neben die DMG. Schlägt das fehl, lässt sich der Lauf auf GitHub neu starten.
+
+Die Rechner dort haben keine Grafikkarte. `BENCHLY_ALLOW_WARP=1` lässt Direct3D deshalb auf dem Prozessor rechnen. Das zeigt, ob die Grafiktests durchlaufen, sagt aber nichts über die Geschwindigkeit.
+
 ## Aufbau
 
 | Datei in `windows/` | Aufgabe |
@@ -70,9 +76,10 @@ Geprüft auf einem PC mit Ryzen 5 3600, GeForce RTX 2080 und Windows 11. Noch ni
 
 Für eine Veröffentlichung fehlt noch:
 
-1. `Benchly.exe` neben der DMG ins GitHub-Release laden. Der Updater sucht genau diesen Namen und verlangt die Prüfsumme, die GitHub selbst ergänzt. Solange die Datei fehlt, bietet Benchly unter Windows kein Update an.
-2. Die exe in `.github/workflows` mitbauen.
-3. Die Mac-App einmal mit `scripts/prototype.sh` prüfen, weil sie sich `app/` und `core/` mit Windows teilt.
+1. Die Mac-App einmal mit `scripts/prototype.sh` prüfen, weil sie sich `app/` und `core/` mit Windows teilt.
+2. Mit `scripts/publish_release.sh` am Mac veröffentlichen. Die `Benchly.exe` ergänzt GitHub selbst.
+
+Der Updater sucht im Release genau nach `Benchly.exe` und verlangt die Prüfsumme, die GitHub selbst ergänzt. Solange die Datei fehlt, bietet Benchly unter Windows kein Update an.
 
 ## Schnittstelle zwischen Oberfläche und Hülle
 

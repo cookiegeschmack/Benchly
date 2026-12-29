@@ -23,3 +23,4 @@ git push -q origin main
 gh release create "$TAG" "$DMG" --repo "$GITHUB_REPO" --target "$(git rev-parse HEAD)" --title "$APP_NAME $TAG" --notes-file "$NOTES" --latest
 rm -f "$NOTES"
 echo "✅ $TAG ist veröffentlicht: https://github.com/$GITHUB_REPO/releases/tag/$TAG"
+echo "   Benchly.exe baut GitHub jetzt und legt sie in einigen Minuten dazu: https://github.com/$GITHUB_REPO/actions/workflows/windows.yml"
