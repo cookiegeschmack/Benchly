@@ -22,12 +22,14 @@
     { id: 'ram_write', comp: 'ram', name: 'Schreiben', sec: 3, unit: 'GB/s', ref: 219, desc: 'Schreibt große Datenmengen in den Arbeitsspeicher.' },
     { id: 'ram_copy', comp: 'ram', name: 'Kopieren', sec: 3, unit: 'GB/s', ref: 245, desc: 'Liest und schreibt gleichzeitig.' },
     { id: 'ram_latency', comp: 'ram', name: 'Reaktionszeit', sec: 3, unit: 'ns', lower: true, ref: 121, desc: 'Wie lange ein einzelner Zugriff dauert. Weniger ist besser.' },
-    { id: 'disk_seq_write', comp: 'disk', name: 'Große Dateien schreiben', sec: 20, unit: 'MB/s', ref: 3900, desc: 'Wie beim Speichern eines Films.' },
+    { id: 'disk_seq_write', comp: 'disk', name: 'Große Dateien schreiben', sec: 20, fixed: true, unit: 'MB/s', ref: 3900, desc: 'Wie beim Speichern eines Films.' },
     { id: 'disk_seq_read', comp: 'disk', name: 'Große Dateien lesen', sec: 4, unit: 'MB/s', ref: 4500, desc: 'Wie beim Öffnen eines Films.' },
     { id: 'disk_rnd_write', comp: 'disk', name: 'Viele kleine Dateien schreiben', sec: 4, unit: 'IOPS', ref: 21700, desc: 'Zufällige 4-KB-Blöcke, wie beim Installieren von Programmen.' },
     { id: 'disk_rnd_read', comp: 'disk', name: 'Viele kleine Dateien lesen', sec: 4, unit: 'IOPS', ref: 56700, desc: 'Zufällige 4-KB-Blöcke. Bestimmt, wie schnell Programme starten.' }
   ];
-  const byId = Object.fromEntries(TESTS.map(t => [t.id, t]));
+  // Nur im USB-Stick-Test. Gehört nicht zum Gesamttest und bekommt keine Punkte.
+  const EXTRA = [{ id: 'disk_copy', comp: 'disk', name: 'Datei kopieren', sec: 20, fixed: true, unit: 'MB/s', desc: 'Kopiert eine große Datei auf dem Stick, liest und schreibt also gleichzeitig.' }];
+  const byId = Object.fromEntries([...TESTS, ...EXTRA].map(t => [t.id, t]));
 
   /** Punkte eines Einzeltests: 10.000 = so schnell wie der Referenzrechner, 5.000 = halb so schnell */
   function testScore(item) {
@@ -45,7 +47,8 @@
     return multi || one;
   }
   /** Gesamtwertung wie bei 3DMark: gewichtetes harmonisches Mittel, damit eine schwache Komponente deutlich durchschlägt. */
-  function score(items) {
+  function score(items, kind) {
+    if (kind === 'stick') return { components: {}, complete: {}, total: null };      // Punkte vergleichen Rechner, für Sticks zählen MB/s
     const components = {}, complete = {};
     for (const c in COMPONENTS) {
       const s = componentScore(items, c); if (!s) continue;
@@ -66,14 +69,19 @@
     const want = new Set(opts.tests), out = [], f = opts.length || 1;
     for (const t of TESTS) {
       if (!want.has(t.id)) continue;
-      const sec = t.id === 'disk_seq_write' ? t.sec : Math.max(1.5, t.sec * f);
+      const sec = t.fixed ? t.sec : Math.max(1.5, t.sec * f);
       if (!t.cores || opts.cores !== 'one') out.push({ id: t.id, threads: 0, seconds: sec });
       if (t.cores && opts.cores !== 'all') out.push({ id: t.id, threads: 1, single: true, seconds: Math.max(1.5, sec * .6) });
     }
     return out;
   }
-  const duration = p => p.reduce((s, x) => s + (x.id === 'disk_seq_write' ? 3 : x.seconds) + 1, 0);
+  /** USB-Stick-Test. Kopieren kommt vor den kleinen Zugriffen, weil diese die Testdatei zerstückeln und das Kopieren verfälschen würden. */
+  const stickPlan = () => ['disk_seq_write', 'disk_seq_read', 'disk_copy', 'disk_rnd_write', 'disk_rnd_read'].map(id => ({ id, threads: 0, seconds: byId[id].fixed ? byId[id].sec : 5 }));
+  const STICK_TIERS = [[200, 'Sehr schnell', 'So schnell wie eine externe SSD. Auch große Backups sind kein Problem.'], [80, 'Schnell', 'Filme und Fotosammlungen sind zügig kopiert.'], [25, 'Solide', 'Gut für Dokumente und Fotos. Bei Filmen dauert es etwas.'], [10, 'Langsam', 'Für Dokumente in Ordnung, große Dateien brauchen Geduld.'], [0, 'Sehr langsam', 'Schon mittelgroße Dateien dauern lange.']];
+  /** Einordnung nach der Schreibgeschwindigkeit: Beim Lesen sind fast alle Sticks flott, beim Schreiben trennt sich die Spreu vom Weizen. */
+  const stickTier = mbs => { const t = STICK_TIERS.find(x => mbs >= x[0]); return { name: t[1], text: t[2] }; };
+  const duration = p => p.reduce((s, x) => s + (byId[x.id].fixed ? 3 : x.seconds) + 1, 0);
 
-  g.Bench = { COMPONENTS, REFERENCE, TESTS, byId, testScore, componentScore, score, tier, plan, duration };
+  g.Bench = { COMPONENTS, REFERENCE, TESTS, EXTRA, stickPlan, stickTier, byId, testScore, componentScore, score, tier, plan, duration };
   if (typeof module !== 'undefined') module.exports = g.Bench;
 })(typeof window !== 'undefined' ? window : globalThis);

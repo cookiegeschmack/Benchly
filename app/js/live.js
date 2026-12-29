@@ -22,7 +22,7 @@
       <div class="m c-gpu"><div><span>Grafik</span><b id="p-gpu">–</b></div><div class="meter"><i id="p-gpu-m"></i></div></div>
       <div class="m c-ram"><div><span>Arbeitsspeicher</span><b id="p-ram">–</b></div><div class="meter"><i id="p-ram-m"></i></div></div>
       <div class="m"><div><span>Temperatur</span><b id="p-temp">–</b></div></div><div class="m" id="p-data" hidden><div><span id="p-data-l">Daten</span><b id="p-data-v"></b></div></div>`;
-    $('#l-track').innerHTML = plan.map(s => `<i class="c-${B.byId[s.id].comp}" style="flex:${s.id === 'disk_seq_write' ? 3 : s.seconds}"></i>`).join(''); $('#l-phase').textContent = title; panel();
+    $('#l-track').innerHTML = plan.map(s => `<i class="c-${B.byId[s.id].comp}" style="flex:${B.byId[s.id].fixed ? 3 : s.seconds}"></i>`).join(''); $('#l-phase').textContent = title; panel();
   }
   function close() { $('#live').hidden = true; $('#app').inert = false; document.body.classList.remove('stage', 'live'); active = null; last = null; }
 
@@ -42,7 +42,7 @@
       $('#p-title').textContent = `Verlauf (${t.unit})`; if (now - (active.drawn || 0) > 90) { active.drawn = now; line($('#p-line'), active.history.slice(-240), { color: color(t.comp) }); }
       if (t.comp === 'disk') { $('#p-data').hidden = false; $('#p-data-l').textContent = 'Gelesen / geschrieben'; $('#p-data-v').textContent = `${bytes(active.read + (last.bytesRead || 0))} / ${bytes(active.written + (last.bytesWritten || 0))}`; }
       $('#l-track').children[active.i].style.setProperty('--p', active.p || 0);
-      const rest = B.duration(active.plan.slice(active.i + 1)) + (1 - (active.p || 0)) * (s.id === 'disk_seq_write' ? 3 : s.seconds); if (!active.cancelled) $('#l-left').textContent = `noch etwa ${time(rest)}`;
+      const rest = B.duration(active.plan.slice(active.i + 1)) + (1 - (active.p || 0)) * (t.fixed ? 3 : s.seconds); if (!active.cancelled) $('#l-left').textContent = `noch etwa ${time(rest)}`;
       if (!t.stage && now - (active.mosaic || 0) > 33) { active.mosaic = now; mosaic(t.comp, active.p || 0, now); }
     }
     requestAnimationFrame(frame);
@@ -63,7 +63,7 @@
   async function step(plan, i, opts) {
     const s = plan[i], t = B.byId[s.id]; Object.assign(active, { step: s, i, history: [], p: 0 }); last = null;
     document.body.classList.toggle('stage', !!t.stage && g.Bridge.native);
-    $('#l-step').innerHTML = `<span class="c-${t.comp}" style="display:flex">${icon(t.comp)}</span>${B.COMPONENTS[t.comp].name}  ·  Test ${i + 1} von ${plan.length}`; $('#l-name').textContent = t.name + (t.cores ? (s.single ? ' (ein Kern)' : ' (alle Kerne)') : ''); $('#l-desc').textContent = t.desc; $('#l-value').textContent = '–'; $('#l-sub').textContent = 'Wird vorbereitet …';
+    $('#l-step').innerHTML = `<span class="c-${t.comp}" style="display:flex">${icon(t.comp)}</span>${opts.label || B.COMPONENTS[t.comp].name}  ·  Test ${i + 1} von ${plan.length}`; $('#l-name').textContent = t.name + (t.cores ? (s.single ? ' (ein Kern)' : ' (alle Kerne)') : ''); $('#l-desc').textContent = t.desc; $('#l-value').textContent = '–'; $('#l-sub').textContent = 'Wird vorbereitet …';
     const r = await g.Bridge.call('startTest', { id: s.id, threads: s.threads, seconds: s.seconds, volume: opts.volume || '/', fileMB: opts.fileMB || 1024 });
     const h = active.history, k = Math.max(1, Math.ceil(h.length / 120)), thin = []; for (let j = 0; j < h.length; j += k) { const a = h.slice(j, j + k); thin.push(+(a.reduce((x, y) => x + y, 0) / a.length).toPrecision(5)); }
     active.read += r.bytesRead || 0; active.written += r.bytesWritten || 0; $('#l-track').children[i].style.setProperty('--p', r.ok ? 1 : active.p);
@@ -88,9 +88,9 @@
         items.push(r); thermal = Math.max(thermal, (metrics && metrics.thermal) || 0); if (i < plan.length - 1) await sleep(350); }
       if (active.cancelled) return null;
       if (!metrics || metrics.thermal != null) conditions.thermalEnd = thermal; const boot = g.Bridge.boot, sum = k => items.reduce((s, x) => s + (x[k] || 0), 0), disk = plan.some(s => /^disk/.test(s.id));
-      const run = { id: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`, date: now.toISOString(), title: opts.title || 'Benchmark', version: g.UpdateFeature.currentVersion(), demo: !g.Bridge.native || undefined, machine: boot.machine || g.Demo.info, conditions, items,
+      const run = { id: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`, date: now.toISOString(), title: opts.title || 'Benchmark', kind: opts.kind, version: g.UpdateFeature.currentVersion(), demo: !g.Bridge.native || undefined, machine: boot.machine || g.Demo.info, conditions, items,
         drive: disk ? opts.drive : undefined, data: { read: sum('bytesRead'), written: sum('bytesWritten'), deviceRead: sum('deviceRead'), deviceWritten: sum('deviceWritten') } };
-      run.score = B.score(items); run.findings = g.Analysis.benchmark(run, B);
+      run.score = B.score(items, run.kind); run.findings = g.Analysis.benchmark(run, B);
       const s = metrics && metrics.stick; if (s) run.stick = { name: (boot.homeDrive || {}).name, read: s.read, written: s.written };
       await g.Bridge.call('saveResult', { id: run.id, data: run }); return run;
     } finally { await g.Bridge.call('session', { on: false }); close(); }

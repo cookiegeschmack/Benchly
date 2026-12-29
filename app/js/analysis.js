@@ -59,8 +59,23 @@
     return sort(out);
   }
 
+  /** Auffälligkeiten beim USB-Stick-Test */
+  function stick(run) {
+    const out = [], add = (level, title, text, advice) => out.push({ level, title, text, advice }), d = run.drive || {}, v = id => { const i = run.items.find(x => x.id === id); return i && i.ok ? i.value : null; }, w = v('disk_seq_write'), r = v('disk_seq_read'), small = v('disk_rnd_write'), first = run.items.find(i => i.id === 'disk_seq_write') || {}, mb = x => x.toLocaleString('de-DE', { maximumFractionDigits: x < 10 ? 1 : 0 }) + ' MB/s';
+    run.items.filter(i => !i.ok && !i.cancelled).forEach(i => add('warning', 'Ein Test ist fehlgeschlagen', i.error || '', 'Prüfe den Stick mit dem Festplattendienstprogramm und sichere wichtige Daten.'));
+    if (d.usbSpeed != null && d.usbSpeed <= 2) add('warning', 'Der Stick läuft nur mit USB 2', 'Damit sind höchstens etwa 40 MB/s möglich, egal wie schnell der Stick ist.', 'Anderen Anschluss oder Adapter probieren. Kann der Stick selbst nur USB 2, hilft nur ein neuer.');
+    if (w != null && w < 10) add('warning', 'Der Stick schreibt sehr langsam', `Nur ${mb(w)}. Eine 1 GB große Datei braucht so rund ${Math.round(1000 / w / 60) || 1} Minuten.`, 'Für große Dateien lohnt sich ein schnellerer Stick.');
+    if (drop(first.history) > .3) add('info', 'Beim Schreiben wird der Stick langsamer', `Am Ende schrieb er ${pct(drop(first.history))} langsamer als am Anfang.`, 'Typisch, wenn der schnelle Zwischenspeicher des Sticks voll ist. Große Kopien dauern dadurch länger als gedacht.');
+    if (w != null && r != null && w >= 10 && w < r * .25) add('info', 'Lesen geht viel schneller als Schreiben', `${mb(r)} beim Lesen, aber nur ${mb(w)} beim Schreiben.`, 'Das ist bei USB-Sticks normal.');
+    if (small != null && small < 100) add('info', 'Viele kleine Dateien dauern lange', `Der Stick schafft nur ${Math.round(small)} kleine Schreibzugriffe pro Sekunde.`, 'Packe viele kleine Dateien vor dem Kopieren in ein ZIP-Archiv.');
+    if (/FAT32|MS-DOS/i.test(d.format || '')) add('info', 'Dateien über 4 GB passen nicht auf den Stick', 'Er ist mit FAT32 formatiert.', 'Mit exFAT entfällt die Grenze. Beim Umformatieren wird alles auf dem Stick gelöscht, sichere die Daten vorher.');
+    if (d.total && d.free / d.total < .1) add('info', 'Der Stick ist fast voll', `Noch ${gb(d.free)} von ${gb(d.total)} frei.`, 'Volle Sticks schreiben oft langsamer.');
+    if (!out.length) add('good', 'Keine Auffälligkeiten', 'Der Stick arbeitet zügig und ohne Fehler.', ''); return sort(out);
+  }
+
   /** Auffälligkeiten in einem Benchmark-Ergebnis */
   function benchmark(run, B) {
+    if (run.kind === 'stick') return stick(run);
     const out = [], add = (level, title, text, advice, action) => out.push({ level, title, text, advice, action }), c = run.conditions || {}, s = run.score.components, name = i => B.byId[i.id].name;
     run.items.filter(i => i.verified === -1).forEach(i => add('critical', `${name(i)}: falsches Rechenergebnis`, 'Der Rechner hat sich verrechnet. Das darf nie passieren.', 'Übertaktung zurücknehmen und den Arbeitsspeicher prüfen lassen.'));
     run.items.filter(i => !i.ok && !i.cancelled && i.verified !== -1).forEach(i => add('warning', `${name(i)} konnte nicht gemessen werden`, i.error || '', ''));
