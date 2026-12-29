@@ -46,10 +46,10 @@
       failText: 'Die Update-Prüfung hat gerade nicht geklappt – meist ist kurz keine Internetverbindung da. Du kannst es erneut versuchen oder die neueste Version direkt laden:',
       recheck: '↻ Erneut nach Updates suchen', directLatest: '⤓ Neueste Version direkt herunterladen',
       thenInstall: f => `Danach: heruntergeladene ${f} installieren`, close: 'Schließen',
-      direct: '⤓ Direkt herunterladen', installDownloaded: 'Heruntergeladene DMG installieren',
+      direct: '⤓ Direkt herunterladen', installDownloaded: exe => `Heruntergeladene ${exe ? 'Datei' : 'DMG'} installieren`,
       starting: 'Starte Update…', startDownload: 'Starte Download…', updating: 'Aktualisiere…',
       installing: 'Installiere & starte neu…', loading: 'Lade Update…', failed: 'Update fehlgeschlagen.', retry: 'Erneut versuchen',
-      skipped: v => `Version v${v} wird übersprungen`, downloadStarted: 'Download gestartet – danach „Heruntergeladene DMG installieren“'
+      skipped: v => `Version v${v} wird übersprungen`, downloadStarted: exe => `Download gestartet – danach „Heruntergeladene ${exe ? 'Datei' : 'DMG'} installieren“`
     },
     en: {
       pill: v => `Update to v${v} available`,
@@ -74,17 +74,18 @@
       failText: 'The update check didn’t work just now – usually the internet connection was briefly gone. You can try again or download the latest version directly:',
       recheck: '↻ Check for updates again', directLatest: '⤓ Download latest version directly',
       thenInstall: f => `Then: install the downloaded ${f}`, close: 'Close',
-      direct: '⤓ Download directly', installDownloaded: 'Install downloaded DMG',
+      direct: '⤓ Download directly', installDownloaded: exe => `Install downloaded ${exe ? 'file' : 'DMG'}`,
       starting: 'Starting update…', startDownload: 'Starting download…', updating: 'Updating…',
       installing: 'Installing & restarting…', loading: 'Downloading update…', failed: 'Update failed.', retry: 'Try again',
-      skipped: v => `Version v${v} will be skipped`, downloadStarted: 'Download started – then use “Install downloaded DMG”'
+      skipped: v => `Version v${v} will be skipped`, downloadStarted: exe => `Download started – then use “Install downloaded ${exe ? 'file' : 'DMG'}”`
     }
   };
 
   const DEFAULTS = {
     repo: '',                       // 'owner/repo' (Pflicht)
     appName: 'App',                 // Name der App / der DMG-Datei
-    assetName: null,                // Standard: `${appName}.dmg`
+    assetName: null,                // Standard: `${appName}.dmg`, Benchly: unter Windows Benchly.exe
+    statusNone: null,               // Benchly: eigener Text, wenn es für dieses System noch kein Release gibt
     dataNoun: { de: 'Deine Daten', en: 'Your data' },   // „Deine Notizen“, „Your notes“ …
     pillContainer: 'body',          // wohin der Hinweis „Update verfügbar“ eingefügt wird
     versionChip: true,              // Versions-Chip neben dem Hinweis anzeigen
@@ -106,6 +107,7 @@
 
   const native = name => global.webkit && global.webkit.messageHandlers && global.webkit.messageHandlers[name];
   const t = () => TEXTS[o.lang() === 'en' ? 'en' : 'de'];
+  const exe = () => /\.exe$/i.test(o.assetName || '');
   const data = () => (o.dataNoun[o.lang() === 'en' ? 'en' : 'de']);
   const key = k => `${o.storagePrefix}_${k}`;
   const ls = { get: k => { try { return localStorage.getItem(key(k)) || ''; } catch (_) { return ''; } },
@@ -247,8 +249,8 @@
       setStatus(t().statusOk(cur));
       if (res.manual) toast(t().upToDate(o.appName, cur));
     } else if (res.statusCode === 404) {   // Benchly: noch gar kein Release vorhanden ist kein Fehler
-      setStatus(t().statusNone);
-      if (res.manual) toast(t().statusNone);
+      setStatus(o.statusNone || t().statusNone);
+      if (res.manual) toast(o.statusNone || t().statusNone);
     } else {
       setStatus(t().statusError(o.appName));
       if (res.manual) openModal(res);
@@ -335,7 +337,7 @@
       </div>
       <div class="uf-fallback" id="uf-fallback" hidden>
         <button type="button" class="uf-btn" data-uf="direct">${esc(T.direct)}</button>
-        ${isNative ? `<button type="button" class="uf-btn" data-uf="downloads">${esc(T.installDownloaded)}</button>` : ''}
+        ${isNative ? `<button type="button" class="uf-btn" data-uf="downloads">${esc(T.installDownloaded(exe()))}</button>` : ''}
       </div>`;
 
     if (info.ok && info.updateAvailable) {
@@ -383,7 +385,7 @@
       if (a === 'skip') { ls.set('skipped_version', latest); $('uf-pill').hidden = true; toast(T.skipped(latest)); closeModal(); }
       else if (a === 'local') installLocal(false);
       else if (a === 'downloads') installLocal(true);
-      else if (a === 'direct') { openExternal(info.assetBrowserUrl || directAsset()); toast(T.downloadStarted); }
+      else if (a === 'direct') { openExternal(info.assetBrowserUrl || directAsset()); toast(T.downloadStarted(exe())); }
       else if (a === 'recheck') { closeModal(); check({ manual: true }); }
     }));
     $('uf-modal').hidden = false;

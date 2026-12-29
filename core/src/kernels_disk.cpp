@@ -24,7 +24,7 @@ struct File {
     int n = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, nullptr, 0); std::wstring w(size_t(n), 0);
     MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, &w[0], n);
     h = CreateFileW(w.c_str(), GENERIC_READ | (write ? GENERIC_WRITE : 0), FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                    create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_FLAG_NO_BUFFERING | (write ? FILE_FLAG_WRITE_THROUGH : 0), nullptr);
+                    create ? CREATE_ALWAYS : OPEN_EXISTING, FILE_FLAG_NO_BUFFERING, nullptr);      // wie auf dem Mac: am Dateicache vorbei, erst sync() leert den Cache im Laufwerk
     return h != INVALID_HANDLE_VALUE;
   }
   int64_t io(void *b, size_t n, uint64_t off, bool write) {

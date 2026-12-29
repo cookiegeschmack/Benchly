@@ -22,10 +22,19 @@ assert.equal(x.main.pid, 2); assert.ok(Math.abs(x.cpu - .4) < 1e-9); assert.equa
 assert.equal(A.group([P(9, 'Benchly', 'Benchly', 1, 1, { self: true })], 10)[0].killable, false);
 // Mehrere gleichnamige Werkzeuge ohne Programmpaket: nicht pauschal beenden
 const tool = pid => P(pid, 'node', '', 50, 1e8, { system: false, path: '/usr/local/bin/node', startedBy: 'Terminal' }); assert.equal(A.group([tool(5)], 10)[0].killable, true); assert.equal(A.group([tool(5), tool(6)], 10)[0].killable, false); assert.equal(A.group([tool(5), tool(6)], 10)[0].name, 'node');
+// Windows: Die Hülle kennzeichnet den Hauptprozess, alle Prozesse eines Programms teilen sich den Pfad
+const W = (pid, name, main, cpu, o = {}) => ({ pid, name, app: 'Google Chrome', appPath: 'C:\\Chrome\\chrome.exe', path: 'C:\\Chrome\\chrome.exe', main, cpu, mem: 1e8, io: 0, killable: true, system: false, ...o });
+const chrome = A.group([W(11, 'chrome.exe', false, 90), W(10, 'chrome.exe', true, 5), W(12, 'chrome.exe', false, 50)], 12); assert.equal(chrome.length, 1); assert.equal(chrome[0].main.pid, 10); assert.equal(chrome[0].killable, true);
+assert.equal(A.group([W(10, 'chrome.exe', true, 5), W(20, 'chrome.exe', true, 5)], 12)[0].killable, false);      // zwei unabhängige Fenster: einzeln beenden
+assert.equal(A.group([W(10, 'chrome.exe', true, 5, { killable: false })], 12)[0].killable, false);
+const DB = globalThis.ProcessDB; assert.match(DB.explain({ name: 'MsMpEng.exe', system: true }, 'win').text, /Defender/); assert.match(DB.explain({ name: 'CHROME.EXE' }, 'win').text, /Google/); assert.equal(DB.explain({ name: 'Safari' }, 'win').known, false); assert.match(DB.explain({ name: 'Safari' }, 'mac').text, /Apple/);
 // Kurze Spitze ist kein Problem, Dauerlast schon
 const facts = { uptime: 3600, thermal: 0, system: { total: 1e12, free: 5e11 }, autostart: [] }, m = { memory: { total: 16e9, used: 8e9, swap: 0, pressure: 1 } }, idle = [P(2, 'X', 'X', 0, 1e9)], busy = [P(2, 'X', 'X', 400, 1e9)];
 const run = s => A.system(facts, m, A.average(s, 10), 10); assert.deepEqual(run([idle, busy, idle]).map(f => f.level), ['good']); assert.ok(run([busy, busy, busy]).some(f => f.title.includes('X braucht dauerhaft')));
 assert.equal(A.system({ ...facts, system: { total: 1e12, free: 2e10 } }, m, [], 10)[0].level, 'critical');
+// Ohne Temperaturfühler wird keine Aussage dazu gemacht, und Hinweise passen zum System
+const { thermal, ...cold } = facts; assert.match(A.system(facts, m, [], 10)[0].text, /Temperatur/); assert.doesNotMatch(A.system(cold, m, [], 12, 'win')[0].text, /Temperatur/);
+const long = { ...cold, uptime: 20 * 86400, autostart: [{ label: 'x', missing: true }] }, hints = p => JSON.stringify(A.system(long, m, [], 12, p)); assert.match(hints('win'), /Herunterfahren.*Autostart öffnen/); assert.match(hints('mac'), /Anmeldeobjekte öffnen/); assert.doesNotMatch(hints('mac'), /Windows|Herunterfahren/);
 // Verlauf und Stabilität
 assert.ok(Math.abs(A.drop([...Array(10).fill(100), ...Array(10).fill(90), ...Array(10).fill(70)]) - .3) < 1e-9); assert.equal(A.drop([1, 2, 3]), 0);
 assert.equal(A.stability(Array(120).fill(50), 12).value, 1); assert.ok(A.stability([...Array(60).fill(100), ...Array(60).fill(80)], 12).value < .97);
@@ -47,6 +56,9 @@ assert.equal(I.devices([x1, a1].map(I.clean)).length, 1); assert.equal(I.devices
 for (const bad of [null, {}, res('../../x'), res('2026-12-27_11-00-00', { demo: true }), res('2026-12-27_11-00-00', { items: [] }), res('2026-12-27_11-00-00', { items: [{ id: '__proto__', ok: true, value: 1 }] }), res('2026-12-27_11-00-00', { date: 'gestern' }), res('2026-12-27_11-00-00', { machine: {} })]) assert.equal(I.clean(bad), null);
 const odd = I.clean(res('2026-12-27_11-00-00', { evil: 1, title: 'x'.repeat(500), items: [{ id: 'gpu_hall', ok: true, value: 70, unit: '<b>', history: [1, 'x', null, 2] }, { id: 'cpu_hash', ok: true, value: 'viel' }] })); assert.equal(odd.evil, undefined); assert.equal(odd.title.length, 60); assert.equal(odd.items[0].unit, 'FPS'); assert.deepEqual(odd.items[0].history, [1, 2]); assert.equal(odd.items[1].ok, false);
 assert.equal(I.freeId('2026-12-27_11-00-00', new Set(['2026-12-27_11-00-00', '2026-12-27_11-00-00-2'])), '2026-12-27_11-00-00-3');
+// Ergebnisse von Windows-PCs: Kerne und Threads bleiben erhalten, ohne Temperatur, auch neben Mac-Ergebnissen
+const pc = { platform: 'win', cpu: 'AMD Ryzen 5 3600', model: 'B450', ram: 25769803776, cores: 6, threads: 12, os: 'Windows 11' }, fromPc = I.clean(res('2026-12-27_15-00-00', { machine: pc, conditions: { idleCpu: .01, thermalEnd: null }, drive: { name: 'Laufwerk C:', bus: 'NVMe', external: false } }));
+assert.equal(fromPc.machine.platform, 'win'); assert.equal(fromPc.machine.cores, 6); assert.equal(fromPc.conditions.thermalEnd, undefined); assert.equal(I.split([a1, res('2026-12-27_15-00-00', { machine: pc })], [], null).devices.map(d => d.name).sort().join(), 'Mac mit Apple M1,Windows-PC mit AMD Ryzen 5 3600');
 // Filter und Sortierung
 const now = Date.parse('2026-12-28T12:00:00'), row = (d, device, title, points) => ({ r: { id: d, date: new Date(d).toISOString(), title }, device, points }), rows = [row('2026-12-28T08:00:00', 'a', 'Gesamttest', 9000), row('2026-12-27T23:00:00', 'b', 'Grafik', null), row('2026-12-10T10:00:00', 'a', 'Grafik', 12000), row('2025-06-01T10:00:00', 'b', 'Gesamttest', 4000)], ids = f => I.filter(rows, { device: '', title: '', days: '', sort: 'new', ...f }, now).map(x => rows.indexOf(x));
 assert.deepEqual(ids({}), [0, 1, 2, 3]); assert.deepEqual(ids({ days: '0' }), [0]); assert.deepEqual(ids({ days: '7' }), [0, 1]); assert.deepEqual(ids({ days: '30' }), [0, 1, 2]); assert.deepEqual(ids({ device: 'a', title: 'Grafik' }), [2]); assert.deepEqual(ids({ sort: 'old' }), [3, 2, 1, 0]); assert.deepEqual(ids({ sort: 'high' }), [2, 0, 3, 1]); assert.deepEqual(ids({ sort: 'low' }), [3, 0, 2, 1]); assert.deepEqual(ids({ device: 'x' }), []);

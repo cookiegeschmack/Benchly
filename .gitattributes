@@ -1,0 +1,3 @@
+# Skripte brauchen auf dem Mac LF, auch wenn das Repository unter Windows ausgecheckt wurde
+*.sh text eol=lf
+*.ico binary

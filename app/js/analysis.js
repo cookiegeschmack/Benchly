@@ -19,8 +19,9 @@
     }
     for (const e of m.values()) {
       e.procs.sort((a, b) => b.cpu - a.cpu || b.mem - a.mem);
-      e.main = e.procs.find(p => p.appPath && p.path.startsWith(p.appPath + '/Contents/MacOS/')) || e.procs[0];
-      e.killable = e.key !== '§system' && !e.self && !!e.main.killable && (!!e.main.appPath || e.procs.length === 1);   // mehrere gleichnamige Werkzeuge einzeln beenden
+      const mains = e.procs.filter(p => p.main);           // Windows: Die Hülle kennzeichnet den Hauptprozess
+      e.main = mains[0] || e.procs.find(p => p.appPath && p.path.startsWith(p.appPath + '/Contents/MacOS/')) || e.procs[0];
+      e.killable = e.key !== '§system' && !e.self && !!e.main.killable && mains.length < 2 && (!!e.main.appPath || e.procs.length === 1);   // mehrere gleichnamige Werkzeuge einzeln beenden
       e.translated = !!(e.main && e.main.translated);
     }
     return [...m.values()];
@@ -32,8 +33,8 @@
     return [...all.values()].map(a => Object.assign({}, a.e, { cpu: a.cpu.reduce((s, x) => s + x, 0) / samples.length, mem: avg(a.mem), io: avg(a.io), steady: a.cpu.length === samples.length ? Math.min(...a.cpu) : 0 }));
   }
 
-  function system(f, metrics, apps, threads) {
-    const out = [], add = (level, title, text, advice, action) => out.push({ level, title, text, advice, action }), mem = metrics.memory || {}, days = f.uptime / 86400, sys = f.system || {};
+  function system(f, metrics, apps, threads, platform) {
+    const out = [], add = (level, title, text, advice, action) => out.push({ level, title, text, advice, action }), mem = metrics.memory || {}, days = f.uptime / 86400, sys = f.system || {}, win = platform === 'win', login = win ? 'Autostart öffnen' : 'Anmeldeobjekte öffnen';
     if (f.thermal >= 2) add(f.thermal > 2 ? 'critical' : 'warning', 'Der Rechner ist sehr warm', 'Das System drosselt gerade die Leistung, um abzukühlen.', 'Lüftungsschlitze freihalten, nicht auf Decke oder Kissen stellen, anspruchsvolle Programme schließen.');
     if (mem.pressure >= 4) add('critical', 'Der Arbeitsspeicher ist voll', `${ram(mem.used)} von ${ram(mem.total)} belegt, ${ram(mem.swap)} sind auf das Laufwerk ausgelagert.`, 'Schließe Programme mit hohem Speicherverbrauch.', { view: 'processes', sort: 'mem', label: 'Verbraucher zeigen' });
     else if (mem.pressure === 2 || mem.swap > mem.total * .25) add('warning', 'Der Arbeitsspeicher ist knapp', `${ram(mem.used)} von ${ram(mem.total)} belegt, ${ram(mem.swap)} ausgelagert. Auslagern macht Programme träge.`, 'Schließe Programme, die du nicht brauchst.', { view: 'processes', sort: 'mem', label: 'Verbraucher zeigen' });
@@ -45,16 +46,16 @@
     apps.filter(a => !a.system && !a.self && a.steady > .08).sort((a, b) => b.cpu - a.cpu).slice(0, 4).forEach(a => add(a.cpu > .15 ? 'warning' : 'info', `${a.name} braucht dauerhaft Rechenleistung`, `Im Schnitt ${pct(a.cpu)} des gesamten Prozessors. Das kostet Akku und kann andere Programme bremsen.`, a.killable ? 'Wenn du das Programm gerade nicht nutzt, beende es.' : '', { app: a.key, label: 'Ansehen' }));
     apps.filter(a => !a.system && !a.self && a.mem > mem.total * .15).sort((a, b) => b.mem - a.mem).slice(0, 3).forEach(a => add(mem.pressure >= 2 ? 'warning' : 'info', `${a.name} belegt viel Arbeitsspeicher`, `${ram(a.mem)} von ${ram(mem.total)} (${pct(a.mem / mem.total)}).`, mem.pressure >= 2 ? 'Ein Neustart des Programms gibt den Speicher frei.' : 'Solange genug Speicher frei ist, ist das unproblematisch.', { app: a.key, label: 'Ansehen' }));
     const bg = apps.find(a => a.key === '§system');
-    if (bg && bg.cpu > .2) { const p = bg.procs[0], x = g.ProcessDB ? g.ProcessDB.explain(p) : { text: '', tip: '' }; add('info', 'Das Betriebssystem arbeitet im Hintergrund', `Am meisten: ${p.name}. ${x.text}`, x.tip || 'Meist legt sich das nach einigen Minuten.', { app: bg.key, label: 'Ansehen' }); }
+    if (bg && bg.cpu > .2) { const p = bg.procs[0], x = g.ProcessDB ? g.ProcessDB.explain(p, platform) : { text: '', tip: '' }; add('info', 'Das Betriebssystem arbeitet im Hintergrund', `Am meisten: ${p.name}. ${x.text}`, x.tip || 'Meist legt sich das nach einigen Minuten.', { app: bg.key, label: 'Ansehen' }); }
     const rosetta = apps.filter(a => a.translated && !a.system);
     if (rosetta.length) add('info', rosetta.length === 1 ? 'Ein Programm läuft übersetzt' : `${rosetta.length} Programme laufen übersetzt`, `${rosetta.slice(0, 4).map(a => a.name).join(', ')}: für Intel-Macs gebaut und dadurch langsamer.`, 'Prüfe, ob es eine Version für Apple-Chips gibt.');
-    if (days > 14) add('info', `Seit ${Math.floor(days)} Tagen nicht neu gestartet`, 'Mit der Zeit sammeln sich Reste von Programmen im Speicher an.', 'Ein Neustart räumt auf.');
+    if (days > 14) add('info', `Seit ${Math.floor(days)} Tagen nicht neu gestartet`, 'Mit der Zeit sammeln sich Reste von Programmen im Speicher an.', win ? 'Wähle „Neu starten“. „Herunterfahren“ allein reicht oft nicht, weil Windows dabei einen Teil des Zustands für den Schnellstart aufhebt.' : 'Ein Neustart räumt auf.');
     const auto = f.autostart || [], orphan = auto.filter(a => a.missing);
-    if (orphan.length) add('info', `${orphan.length} verwaiste Autostart-${orphan.length === 1 ? 'Eintrag' : 'Einträge'}`, `Das zugehörige Programm gibt es nicht mehr: ${orphan.slice(0, 3).map(a => a.label).join(', ')}.`, 'Meist Reste gelöschter Programme. Sie bremsen kaum, können aber weg.', { cmd: 'openSettings', args: { pane: 'login' }, label: 'Anmeldeobjekte öffnen' });
-    if (auto.length > 12) add('info', `${auto.length} Programme starten automatisch mit`, 'Viele Helfer verlängern den Start und laufen dauerhaft im Hintergrund.', 'Schalte ab, was du nicht brauchst.', { cmd: 'openSettings', args: { pane: 'login' }, label: 'Anmeldeobjekte öffnen' });
+    if (orphan.length) add('info', `${orphan.length} ${orphan.length === 1 ? 'verwaister Autostart-Eintrag' : 'verwaiste Autostart-Einträge'}`, `Das zugehörige Programm gibt es nicht mehr: ${orphan.slice(0, 3).map(a => a.label).join(', ')}.`, 'Meist Reste gelöschter Programme. Sie bremsen kaum, können aber weg.', { cmd: 'openSettings', args: { pane: 'login' }, label: login });
+    if (auto.length > 12) add('info', `${auto.length} Programme starten automatisch mit`, 'Viele Helfer verlängern den Start und laufen dauerhaft im Hintergrund.', 'Schalte ab, was du nicht brauchst.', { cmd: 'openSettings', args: { pane: 'login' }, label: login });
     if (f.lowPower) add('info', 'Der Stromsparmodus ist an', 'Der Rechner läuft absichtlich langsamer.', 'Für volle Leistung ausschalten.', { cmd: 'openSettings', args: { pane: 'battery' }, label: 'Batterie-Einstellungen' });
     if (f.battery && f.battery.health > 0 && f.battery.health < .8) add('warning', 'Der Akku ist verschlissen', `Er schafft noch ${pct(f.battery.health)} der ursprünglichen Kapazität (${f.battery.cycles} Ladezyklen).`, 'Ein Tausch lohnt sich. Bei schwachem Akku kann der Rechner zudem drosseln.');
-    if (!out.some(x => x.level === 'critical' || x.level === 'warning')) add('good', out.length ? 'Keine ernsten Probleme gefunden' : 'Keine Probleme gefunden', 'Prozessor, Arbeitsspeicher, Laufwerk und Temperatur sind im grünen Bereich.', '');
+    if (!out.some(x => x.level === 'critical' || x.level === 'warning')) add('good', out.length ? 'Keine ernsten Probleme gefunden' : 'Keine Probleme gefunden', `Prozessor, Arbeitsspeicher${f.thermal == null ? ' und Laufwerk' : ', Laufwerk und Temperatur'} sind im grünen Bereich.`, '');
     return sort(out);
   }
 

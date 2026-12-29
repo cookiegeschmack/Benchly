@@ -18,7 +18,7 @@
       i.id = x.id; i.single = !!x.single; i.unit = B.byId[x.id].unit; i.ok = !!i.ok && i.value > 0; if (Array.isArray(x.history)) i.history = x.history.slice(0, 200).filter(v => num(v) !== undefined); items.push(i);
     }
     if (!items.some(i => i.ok)) return null;
-    const machine = pick(raw.machine, { platform: v => (v === 'win' ? 'win' : 'mac'), model: S(60), modelName: S(60), name: S(80), device: v => (/^[0-9a-f]{12}$/.test(v) ? v : undefined), cpu: S(80), gpu: S(80), os: S(60), ram: num, threads: num, perfCores: num, effCores: num });
+    const machine = pick(raw.machine, { platform: v => (v === 'win' ? 'win' : 'mac'), model: S(60), modelName: S(60), name: S(80), device: v => (/^[0-9a-f]{12}$/.test(v) ? v : undefined), cpu: S(80), gpu: S(80), os: S(60), ram: num, threads: num, cores: num, perfCores: num, effCores: num });
     if (!machine.cpu || !machine.ram) return null;
     const r = { id: raw.id, date: new Date(t).toISOString(), title: str(raw.title, 60) || 'Benchmark', version: str(raw.version, 20) || '', machine, items, conditions: pick(raw.conditions, { idleCpu: v => num(v, 1), lowPower: bool, thermalEnd: v => num(v, 3) }), data: pick(raw.data, { read: num, written: num, deviceRead: num, deviceWritten: num }) };
     const bat = raw.conditions && raw.conditions.battery; if (bat && typeof bat === 'object') r.conditions.battery = { plugged: !!bat.plugged };

@@ -2,6 +2,7 @@
 ._*
 *.app
 *.dmg
+*.exe
 .build/
 .dmg_temp/
 .*_rw.dmg
