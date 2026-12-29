@@ -74,10 +74,7 @@ Mit der Umgebungsvariable `BENCHLY_UPDATE_FEED` liest der Prototyp Updates von e
 
 Geprüft auf einem PC mit Ryzen 5 3600, GeForce RTX 2080 und Windows 11. Noch nicht geprüft sind Grafik von AMD und Intel, Notebooks mit Akku, Windows 10, die Direct3D-Prüfschicht und ein echter USB-Stick. Vom USB-Stick-Test (seit 0.3.0) prüft das Build-Skript nur den Rechenkern, und zwar auf einem normalen Laufwerk.
 
-Für eine Veröffentlichung fehlt noch:
-
-1. Die Mac-App einmal mit `scripts/prototype.sh` prüfen, weil sie sich `app/` und `core/` mit Windows teilt.
-2. Mit `scripts/publish_release.sh` am Mac veröffentlichen. Die `Benchly.exe` ergänzt GitHub selbst.
+Veröffentlicht wird immer am Mac mit `scripts/publish_release.sh`. Die `Benchly.exe` ergänzt GitHub einige Minuten später selbst. Weil sich beide Apps `app/` und `core/` teilen, vorher auch die andere Version prüfen.
 
 Der Updater sucht im Release genau nach `Benchly.exe` und verlangt die Prüfsumme, die GitHub selbst ergänzt. Solange die Datei fehlt, bietet Benchly unter Windows kein Update an.
 

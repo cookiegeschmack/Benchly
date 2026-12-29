@@ -8,6 +8,16 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.3.1',
+    date: '2026-12-29',
+    title: "Neu in dieser Version",
+    items: [
+      "Benchly gibt es jetzt auch für Windows 10 und 11: eine einzelne Benchly.exe, die ohne Installation läuft",
+      "Mac- und Windows-Version passen auf denselben USB-Stick und teilen sich die Ergebnisse",
+      "Der USB-Stick-Test funktioniert auch unter Windows"
+    ]
+  },
+  {
     version: '0.3.0',
     date: '2026-12-29',
     title: "Neu in dieser Version",

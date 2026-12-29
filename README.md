@@ -4,9 +4,7 @@
 
 **Benchly** (von *Benchmark*) misst, wie schnell ein Rechner wirklich ist, und erklärt verständlich, was ihn ausbremst.
 
-**[⤓ Benchly für macOS herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.dmg)** · [Alle Versionen](https://github.com/cookiegeschmack/Benchly/releases)
-
-> Die Windows-Version liegt ab dem nächsten Release als `Benchly.exe` neben der DMG. Bis dahin lässt sie sich [selbst bauen](docs/WINDOWS.md).
+**[⤓ Benchly für macOS herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.dmg)** · **[⤓ Benchly für Windows herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.exe)** · [Alle Versionen](https://github.com/cookiegeschmack/Benchly/releases)
 
 ![Live-Ansicht während des Grafiktests „Splittersturm“](docs/bilder/live.jpg)
 
