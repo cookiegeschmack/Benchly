@@ -8,6 +8,15 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.3.0',
+    date: '2026-12-29',
+    title: "Neu in dieser Version",
+    items: [
+      "USB-Stick-Test: Vom Stick gestartet misst Benchly auf Knopfdruck, wie schnell der Stick schreibt, liest und kopiert",
+      "Das Ergebnis zeigt eine Einordnung, Tipps und wie lange Fotos, Filme und Backups etwa brauchen"
+    ]
+  },
+  {
     version: '0.2.1',
     date: '2026-12-28',
     title: "Knöpfe in der Programmauswahl vor dem Test und im Importfenster werden wieder richtig angezeigt",

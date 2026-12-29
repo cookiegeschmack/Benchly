@@ -38,7 +38,7 @@ final class BenchRunner {
         return URL(fileURLWithPath: v).appendingPathComponent(BenchRunner.testFileName).path
     }
     /// Nach einem Absturz liegen gebliebene Testdatei entfernen
-    private func removeLeftovers() { for d in [storage.dir, systemTemp] { try? FileManager.default.removeItem(at: d.appendingPathComponent(BenchRunner.testFileName)) } }
+    private func removeLeftovers() { for d in [storage.dir, systemTemp] { for end in ["", ".kopie"] { try? FileManager.default.removeItem(at: d.appendingPathComponent(BenchRunner.testFileName + end)) } } }
     func cleanup() { for f in usedFiles { try? FileManager.default.removeItem(atPath: f) }; usedFiles = [] }
 
     // MARK: Ablauf
@@ -77,8 +77,14 @@ final class BenchRunner {
             volume = (a["volume"] as? String) ?? "/"; path = testFile(volume: volume)
             c.file_bytes = UInt64(max(16, (a["fileMB"] as? NSNumber)?.intValue ?? 512)) << 20
             let info = Drives.describe(volume), free = (info["free"] as? NSNumber)?.uint64Value ?? 0
+            c.external = info["external"] as? Bool == true ? 1 : 0
             if (info["readOnly"] as? Bool) == true { done(["id": id, "ok": false, "error": "Das Laufwerk ist schreibgeschützt."]); return }
             if id == "disk_seq_write" && free < c.file_bytes + (200 << 20) { done(["id": id, "ok": false, "error": "Zu wenig freier Speicherplatz für die Testdatei."]); return }
+            if id == "disk_copy" {
+                let size = ((try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? NSNumber)?.uint64Value ?? 0
+                if free < size + (50 << 20) { done(["id": id, "ok": false, "error": "Zu wenig freier Speicherplatz für die Kopie."]); return }
+                usedFiles.insert(path + ".kopie")
+            }
             usedFiles.insert(path)
         }
         let before = path.isEmpty ? nil : Drives.counters(ofPath: volume)

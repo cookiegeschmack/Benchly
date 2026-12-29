@@ -9,8 +9,8 @@
 using namespace bl;
 
 static const char *kIds[] = {"cpu_raytrace", "cpu_vectors", "cpu_physics", "cpu_hash", "cpu_compress", "ram_read", "ram_write",
-                             "ram_copy", "ram_latency", "disk_seq_write", "disk_seq_read", "disk_rnd_write", "disk_rnd_read"};
-static const char *kUnits[] = {"Mrays/s", "MVec/s", "MWW/s", "MB/s", "MB/s", "GB/s", "GB/s", "GB/s", "ns", "MB/s", "MB/s", "IOPS", "IOPS"};
+                             "ram_copy", "ram_latency", "disk_seq_write", "disk_seq_read", "disk_rnd_write", "disk_rnd_read", "disk_copy"};
+static const char *kUnits[] = {"Mrays/s", "MVec/s", "MWW/s", "MB/s", "MB/s", "GB/s", "GB/s", "GB/s", "ns", "MB/s", "MB/s", "IOPS", "IOPS", "MB/s"};
 
 struct bl_job {
   Context ctx;

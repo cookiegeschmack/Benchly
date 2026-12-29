@@ -22,9 +22,9 @@
     if (!machine.cpu || !machine.ram) return null;
     const r = { id: raw.id, date: new Date(t).toISOString(), title: str(raw.title, 60) || 'Benchmark', version: str(raw.version, 20) || '', machine, items, conditions: pick(raw.conditions, { idleCpu: v => num(v, 1), lowPower: bool, thermalEnd: v => num(v, 3) }), data: pick(raw.data, { read: num, written: num, deviceRead: num, deviceWritten: num }) };
     const bat = raw.conditions && raw.conditions.battery; if (bat && typeof bat === 'object') r.conditions.battery = { plugged: !!bat.plugged };
-    if (raw.drive && typeof raw.drive === 'object') r.drive = pick(raw.drive, { name: S(80), model: S(80), bus: S(40), external: bool, isUSB: bool, usbSpeed: num });
+    if (raw.drive && typeof raw.drive === 'object') r.drive = pick(raw.drive, { name: S(80), model: S(80), bus: S(40), format: S(60), total: num, free: num, external: bool, isUSB: bool, usbSpeed: num });
     if (raw.stick && typeof raw.stick === 'object') r.stick = pick(raw.stick, { name: S(80), read: num, written: num });
-    r.score = B.score(items); r.findings = []; return r;
+    if (raw.kind === 'stick') r.kind = 'stick'; r.score = B.score(items, r.kind); r.findings = []; return r;
   }
 
   /** Inhaltlicher Fingerabdruck: Zeitpunkt, Gerät und Messwerte. Unabhängig vom Dateinamen, erkennt also auch umbenannte Kopien. */

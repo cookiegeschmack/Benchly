@@ -14,6 +14,6 @@ jobs:
         run: |
           CLI=$(find build -name "benchly-cli*" -type f \( -name "*.exe" -o -perm -u+x \) | head -1)
           "$CLI" cpu --seconds 0.4 && "$CLI" cpu --seconds 0.3 --threads 1 && "$CLI" ram --seconds 0.4 && "$CLI" disk --seconds 0.5 --mb 64
-          test ! -e benchly-test.tmp
+          test ! -e benchly-test.tmp && test ! -e benchly-test.tmp.kopie
       - name: Oberflächenlogik
         run: node scripts/test_web.mjs

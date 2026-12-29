@@ -9,7 +9,7 @@
 | Format | exFAT, APFS oder Mac OS Extended | **exFAT**, weil Mac und Windows es lesen und beschreiben können |
 | Mac | macOS 12, Apple-Chip oder Intel | |
 
-- Benchly selbst belegt weniger als 10 MB. Testest du den Stick selbst, kommt vorübergehend eine Testdatei von 256 MB dazu, dafür sollten rund 500 MB frei sein.
+- Benchly selbst belegt weniger als 10 MB. Testest du den Stick selbst, kommen vorübergehend zwei Testdateien von je 256 MB dazu, dafür sollten rund 600 MB frei sein.
 - **NTFS** kann der Mac nur lesen. Solche Sticks vorher im Festplattendienstprogramm als exFAT formatieren. Dabei wird alles auf dem Stick gelöscht.
 - **FAT32** funktioniert für Benchly, erlaubt aber keine Dateien über 4 GB.
 
@@ -34,11 +34,24 @@ Benchly/
 
 Der Gesamttest bewertet immer den **Rechner**, an dem der Stick steckt. Auch der Laufwerkstest läuft auf dessen internem Laufwerk. Dafür legt Benchly dort vorübergehend eine Testdatei von 1 GB an und löscht sie danach wieder.
 
-Willst du wissen, wie schnell der **Stick** ist, wähle ihn unter „Einzelne Tests“ bei „Laufwerkstest auf“ aus und starte „Nur Laufwerk testen“. Die Auswahl gilt bis zum Beenden von Benchly.
+### Den Stick selbst testen
+
+Läuft Benchly vom Stick, steht auf der Startseite **USB-Stick testen**. Gemessen wird nacheinander:
+
+| Test | Bedeutung |
+|---|---|
+| Schreiben | eine große Datei auf den Stick speichern |
+| Lesen | eine große Datei vom Stick öffnen |
+| Kopieren | eine Datei auf dem Stick duplizieren, also gleichzeitig lesen und schreiben |
+| Viele kleine Dateien | zufällige 4-KB-Zugriffe, wie bei Programmen oder vielen kleinen Dokumenten |
+
+Statt Punkten gibt es Megabyte pro Sekunde, denn Punkte vergleichen Rechner. Die Einordnung von „Sehr langsam“ bis „Sehr schnell“ richtet sich nach dem Schreiben: Beim Lesen sind fast alle Sticks flott. Schreiben und Kopieren dauern jeweils höchstens rund 20 Sekunden, bei langsamen Sticks fällt die Testdatei entsprechend kleiner aus.
+
+Andere externe Laufwerke testest du unter „Einzelne Tests“ über „Laufwerkstest auf“ und „Nur Laufwerk testen“.
 
 Solange Benchly vom Stick läuft, zeigt die Seitenleiste, wie viel seit dem Start gelesen und geschrieben wurde. Die Zahlen stammen direkt vom Laufwerk und enthalten deshalb auch Zugriffe von macOS. Im Ergebnis steht zusätzlich, wie viel der Laufwerkstest selbst übertragen hat.
 
-Jeder Schreibzugriff nutzt einen Stick minimal ab. Testest du den Stick selbst, schreibt Benchly darum nur rund 335 MB und speichert Einstellungen nur, wenn sich etwas ändert.
+Jeder Schreibzugriff nutzt einen Stick minimal ab. Testest du den Stick selbst, schreibt Benchly darum nur rund 600 MB und speichert Einstellungen nur, wenn sich etwas ändert.
 
 ## Ergebnisse importieren
 

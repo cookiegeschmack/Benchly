@@ -21,6 +21,7 @@ typedef enum {
   BL_DISK_SEQ_READ,      // MB/s
   BL_DISK_RND_WRITE,     // IOPS      4-KB-Blöcke
   BL_DISK_RND_READ,      // IOPS      4-KB-Blöcke
+  BL_DISK_COPY,          // MB/s      Testdatei auf demselben Laufwerk kopieren (<Datei>.kopie)
   BL_TEST_COUNT
 } bl_test;
 
@@ -30,6 +31,7 @@ typedef struct {
   double seconds;        // Messdauer (Disk-Schreibtests: Obergrenze)
   const char *file;      // nur Disk: Pfad der Testdatei
   uint64_t file_bytes;   // nur Disk: Größe der Testdatei
+  int32_t external;      // nur Disk: 1 = USB-Stick o. Ä., Geschriebenes laufend wirklich sichern statt erst am Ende
 } bl_config;
 
 typedef struct {

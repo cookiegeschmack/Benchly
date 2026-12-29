@@ -40,7 +40,7 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 ## USB-Stick
 
-Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Den Stick selbst kannst du bei den Einzeltests als Ziel auswählen.
+Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Mit dem **USB-Stick-Test** erfährst du, wie schnell der Stick selbst schreibt, liest und kopiert und wie lange Fotos, Filme oder Backups etwa brauchen. Er erscheint auf der Startseite, sobald Benchly vom Stick läuft.
 
 Zurück am eigenen Rechner holst du die Ergebnisse unter Ergebnisse → **Importieren** in deine Liste. Benchly zeigt alle Geräte vom Stick, du wählst aus, und schon vorhandene Ergebnisse werden übersprungen. **Mehr anzeigen** öffnet alle Ergebnisse in einem eigenen Fenster, auf Wunsch als sortierbare Tabelle aller Messwerte.
 
