@@ -12,7 +12,7 @@
       if (found.cancelled) return null;
       const names = found.sources.map(s => `„${s.name}“`).join(', '), existing = await call('listResults');
       if (!found.sources.length) {
-        const denied = found.denied.length ? `macOS hat den Zugriff auf ${found.denied.map(x => `„${x}“`).join(', ')} nicht erlaubt. Schalte ihn unter Systemeinstellungen → Datenschutz & Sicherheit → Dateien & Ordner für Benchly ein.` : 'Stecke den USB-Stick an, auf dem Benchly Ergebnisse gespeichert hat, oder wähle den Ordner selbst aus.';
+        const names = found.denied.map(x => `„${x}“`).join(', '), denied = found.denied.length && (g.Bridge.boot.machine || {}).platform === 'win' ? `Windows kann ${names} nicht lesen. Prüfe, ob das Laufwerk entsperrt und in Ordnung ist, oder stecke es neu an.` : found.denied.length ? `macOS hat den Zugriff auf ${names} nicht erlaubt. Schalte ihn unter Systemeinstellungen → Datenschutz & Sicherheit → Dateien & Ordner für Benchly ein.` : 'Stecke den USB-Stick an, auf dem Benchly Ergebnisse gespeichert hat, oder wähle den Ordner selbst aus.';
         const a = await ask('Keine Ergebnisse gefunden', denied, [{ value: 'folder', label: 'Ordner wählen …' }, { value: 'again', label: 'Erneut suchen', kind: 'primary' }]);
         if (!a) return null; found = await call(a === 'folder' ? 'importChoose' : 'importScan'); continue;
       }

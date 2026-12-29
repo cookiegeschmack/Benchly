@@ -1,0 +1,39 @@
+# Baut Benchly.exe mit demselben Skript wie am eigenen PC.
+#   Push auf main, Pull Request:  Die exe liegt 14 Tage als „Benchly-Windows“ beim Lauf.
+#   Neues Release:                Die exe kommt zusätzlich neben die DMG ins Release.
+# Der Updater sucht genau den Namen „Benchly.exe“, deshalb liegt sie dort nicht als ZIP.
+name: Windows-App
+on: { push: { branches: [main] }, pull_request: {}, release: { types: [published] } }
+permissions: { contents: read }
+jobs:
+  bauen:
+    name: Benchly.exe bauen
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bauen und prüfen
+        shell: powershell
+        env: { BENCHLY_ALLOW_WARP: 1 }      # keine Grafikkarte vorhanden, Direct3D rechnet auf dem Prozessor
+        run: ./scripts/build_windows.ps1 -NoOpen
+      - name: Version passt zum Release
+        if: github.event_name == 'release'
+        shell: powershell
+        env: { TAG: "${{ github.event.release.tag_name }}" }
+        run: |
+          $v = 'v' + (Get-Item dist\Benchly.exe).VersionInfo.ProductVersion
+          if ($v -ne $env:TAG) { Write-Host "::error::Benchly.exe hat die Version $v, das Release heißt $env:TAG."; exit 1 }
+      - uses: actions/upload-artifact@v7
+        with: { name: Benchly-Windows, path: dist/Benchly.exe, if-no-files-found: error, retention-days: 14 }
+
+  release:
+    name: Ins Release legen
+    if: github.event_name == 'release'
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: Benchly-Windows }
+      - run: gh release upload "$TAG" Benchly.exe --clobber --repo "$GITHUB_REPOSITORY"
+        env: { TAG: "${{ github.event.release.tag_name }}", GH_TOKEN: "${{ github.token }}" }

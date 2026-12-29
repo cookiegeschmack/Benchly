@@ -1,4 +1,4 @@
-// Verbindung zur nativen Hülle (macOS: WKWebView, Windows später: WebView2). Ohne Hülle springt demo.js mit simulierten Werten ein.
+// Verbindung zur nativen Hülle (macOS: WKWebView, Windows: WebView2). Ohne Hülle springt demo.js mit simulierten Werten ein.
 (function (g) {
   'use strict';
   const handler = g.webkit && g.webkit.messageHandlers && g.webkit.messageHandlers.benchly;

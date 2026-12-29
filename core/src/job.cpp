@@ -4,6 +4,9 @@
 #include <deque>
 #if defined(__APPLE__)
 #include <pthread/qos.h>
+#elif defined(_WIN32)
+#define NOMINMAX
+#include <windows.h>
 #endif
 
 using namespace bl;
@@ -27,6 +30,10 @@ struct bl_job {
   static void boost() {
 #if defined(__APPLE__)
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+#elif defined(_WIN32)
+    // Keine Energiespar-Drosselung, auch wenn das Fenster kurz den Fokus verliert
+    THREAD_POWER_THROTTLING_STATE p{}; p.Version = THREAD_POWER_THROTTLING_CURRENT_VERSION; p.ControlMask = THREAD_POWER_THROTTLING_EXECUTION_SPEED;
+    SetThreadInformation(GetCurrentThread(), ThreadPowerThrottling, &p, sizeof p); SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
 #endif
   }
 

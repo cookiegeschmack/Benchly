@@ -1,0 +1,41 @@
+#pragma code_page(65001)
+#include <windows.h>
+#include "version.h"
+
+#ifdef BENCHLY_PROTOTYPE
+#define NAME "Benchly Prototyp"
+1 ICON "BenchlyPrototyp.ico"
+1 RCDATA "prototype.txt"
+#else
+#define NAME "Benchly"
+1 ICON "Benchly.ico"
+1 RCDATA "release.txt"
+#endif
+2 RCDATA "build.txt"
+1 RT_MANIFEST "Benchly.manifest"
+
+1 VERSIONINFO
+FILEVERSION BENCHLY_VERSION_NUMBERS
+PRODUCTVERSION BENCHLY_VERSION_NUMBERS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040704b0"
+    BEGIN
+      VALUE "FileDescription", NAME
+      VALUE "ProductName", NAME
+      VALUE "ProductVersion", BENCHLY_VERSION
+      VALUE "FileVersion", BENCHLY_VERSION
+      VALUE "OriginalFilename", NAME ".exe"
+      VALUE "InternalName", "Benchly"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0407, 1200
+  END
+END
+
+#include "assets.rc"

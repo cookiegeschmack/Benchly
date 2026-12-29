@@ -1,7 +1,7 @@
 // Testablauf und Live-Ansicht
 (function (g) {
   'use strict';
-  const { $, n, val, pct, bytes, ram, time, icon, color, line } = g.UI, B = g.Bench, sleep = ms => new Promise(r => setTimeout(r, ms));
+  const { $, n, val, pct, bytes, ram, time, icon, color, line } = g.UI, B = g.Bench, pc = g.Bridge.boot.machine || {}, sleep = ms => new Promise(r => setTimeout(r, ms));
   let active = null, metrics = null, last = null;
   g.Live = { get running() { return !!active; }, get metrics() { return metrics; }, run, stress, cancel };
 
@@ -30,7 +30,7 @@
     if (!metrics || !$('#p-cpu')) return; const m = metrics, mem = m.memory || {};
     $('#p-cpu').textContent = pct(m.cpu); const c = $('#p-cores'); if (c.children.length !== m.cores.length) c.innerHTML = m.cores.map(() => '<i></i>').join(''); m.cores.forEach((v, i) => c.children[i].style.setProperty('--v', v));
     $('#p-gpu').textContent = m.gpu && m.gpu.load != null ? pct(m.gpu.load) : 'nicht messbar'; $('#p-gpu-m').style.width = ((m.gpu && m.gpu.load) || 0) * 100 + '%';
-    $('#p-ram').textContent = `${ram(mem.used)} von ${ram(mem.total)}`; $('#p-ram-m').style.width = mem.used / mem.total * 100 + '%'; $('#p-temp').textContent = ['normal', 'leicht erhöht', 'hoch, Leistung gedrosselt', 'kritisch'][m.thermal] || 'normal';
+    $('#p-ram').textContent = `${ram(mem.used)} von ${ram(mem.total)}`; $('#p-ram-m').style.width = mem.used / mem.total * 100 + '%'; $('#p-temp').textContent = m.thermal == null ? 'nicht messbar' : ['normal', 'leicht erhöht', 'hoch, Leistung gedrosselt', 'kritisch'][m.thermal] || 'normal';
   }
 
   function frame(now) {
@@ -38,7 +38,7 @@
     if (s && last) {
       const t = B.byId[s.id], fps = t.unit === 'FPS', measuring = last.progress > 0;
       $('#l-value').textContent = measuring ? val(last.current) : '–'; $('#l-unit').textContent = t.unit;
-      $('#l-sub').textContent = measuring ? `Durchschnitt ${val(last.average)} ${t.unit}` + (fps && last.frameMs ? `  ·  ${n(last.frameMs, 1)} ms pro Bild` : '') + (t.cores ? `  ·  ${last.threads === 1 ? '1 Kern' : last.threads + ' Kerne'}` : '') : 'Aufwärmen …';
+      $('#l-sub').textContent = measuring ? `Durchschnitt ${val(last.average)} ${t.unit}` + (fps && last.frameMs ? `  ·  ${n(last.frameMs, 1)} ms pro Bild` : '') + (t.cores ? `  ·  ${last.threads === 1 ? '1 Kern' : last.threads + (pc.cores < pc.threads ? ' Threads' : ' Kerne')}` : '') : 'Aufwärmen …';
       $('#p-title').textContent = `Verlauf (${t.unit})`; if (now - (active.drawn || 0) > 90) { active.drawn = now; line($('#p-line'), active.history.slice(-240), { color: color(t.comp) }); }
       if (t.comp === 'disk') { $('#p-data').hidden = false; $('#p-data-l').textContent = 'Gelesen / geschrieben'; $('#p-data-v').textContent = `${bytes(active.read + (last.bytesRead || 0))} / ${bytes(active.written + (last.bytesWritten || 0))}`; }
       $('#l-track').children[active.i].style.setProperty('--p', active.p || 0);
@@ -84,9 +84,10 @@
     const now = new Date(), pad = x => String(x).padStart(2, '0'); let conditions, items = [], thermal = 0;
     try {
       conditions = await begin(plan, opts.title || 'Benchmark');
-      for (let i = 0; i < plan.length && !active.cancelled; i++) { const r = await step(plan, i, opts); delete r.full; if (r.cancelled) break; items.push(r); thermal = Math.max(thermal, metrics ? metrics.thermal : 0); if (i < plan.length - 1) await sleep(350); }
+      for (let i = 0; i < plan.length && !active.cancelled; i++) { const r = await step(plan, i, opts); delete r.full; if (r.cancelled) { active.cancelled = true; break; }      // auch wenn die Hülle abbricht, etwa beim Schließen: nichts Halbes speichern
+        items.push(r); thermal = Math.max(thermal, (metrics && metrics.thermal) || 0); if (i < plan.length - 1) await sleep(350); }
       if (active.cancelled) return null;
-      conditions.thermalEnd = thermal; const boot = g.Bridge.boot, sum = k => items.reduce((s, x) => s + (x[k] || 0), 0), disk = plan.some(s => /^disk/.test(s.id));
+      if (!metrics || metrics.thermal != null) conditions.thermalEnd = thermal; const boot = g.Bridge.boot, sum = k => items.reduce((s, x) => s + (x[k] || 0), 0), disk = plan.some(s => /^disk/.test(s.id));
       const run = { id: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`, date: now.toISOString(), title: opts.title || 'Benchmark', kind: opts.kind, version: g.UpdateFeature.currentVersion(), demo: !g.Bridge.native || undefined, machine: boot.machine || g.Demo.info, conditions, items,
         drive: disk ? opts.drive : undefined, data: { read: sum('bytesRead'), written: sum('bytesWritten'), deviceRead: sum('deviceRead'), deviceWritten: sum('deviceWritten') } };
       run.score = B.score(items, run.kind); run.findings = g.Analysis.benchmark(run, B);

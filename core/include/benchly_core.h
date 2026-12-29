@@ -1,4 +1,4 @@
-// Benchly-Rechenkern: C-Schnittstelle, die jede Oberfläche (Swift unter macOS, später C++/WebView2 unter Windows) nutzt.
+// Benchly-Rechenkern: C-Schnittstelle, die jede Oberfläche (Swift unter macOS, C++ und WebView2 unter Windows) nutzt.
 // Ein Test läuft als „Job“ im Hintergrund. Die Oberfläche fragt ihn mit bl_poll ab und blockiert ihn dabei nie.
 #ifndef BENCHLY_CORE_H
 #define BENCHLY_CORE_H

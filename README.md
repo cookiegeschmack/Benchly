@@ -6,7 +6,7 @@
 
 **[⤓ Benchly für macOS herunterladen](https://github.com/cookiegeschmack/Benchly/releases/latest/download/Benchly.dmg)** · [Alle Versionen](https://github.com/cookiegeschmack/Benchly/releases)
 
-> Für Windows gibt es noch keine App, sie ist aber vorbereitet.
+> Die Windows-Version liegt ab dem nächsten Release als `Benchly.exe` neben der DMG. Bis dahin lässt sie sich [selbst bauen](docs/WINDOWS.md).
 
 ![Live-Ansicht während des Grafiktests „Splittersturm“](docs/bilder/live.jpg)
 
@@ -34,13 +34,13 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 ## Analyse und Prozesse
 
-- **Analyse:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze, Autostart-Einträge und Akkuzustand, jeweils mit einem Tipp.
-- **Prozesse:** wie die Aktivitätsanzeige, aber nach Programmen zusammengefasst und in einfacher Sprache erklärt. Benchly zeigt das zugehörige Programm im Finder und beendet es auf Wunsch.
+- **Analyse:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze (nur Mac), Autostart-Einträge und Akkuzustand, jeweils mit einem Tipp.
+- **Prozesse:** wie die Aktivitätsanzeige oder der Task-Manager, aber nach Programmen zusammengefasst und in einfacher Sprache erklärt. Benchly zeigt das zugehörige Programm im Finder oder Explorer und beendet es auf Wunsch.
 - **Schutz:** Benchly beendet nichts ohne Rückfrage. Systemwichtige Prozesse und Prozesse anderer Benutzer beendet es gar nicht.
 
 ## USB-Stick
 
-Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Mit dem **USB-Stick-Test** erfährst du, wie schnell der Stick selbst schreibt, liest und kopiert und wie lange Fotos, Filme oder Backups etwa brauchen. Er erscheint auf der Startseite, sobald Benchly vom Stick läuft.
+Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Mac- und Windows-Version passen auf denselben Stick und teilen sich die Ergebnisse. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Mit dem **USB-Stick-Test** erfährst du, wie schnell der Stick selbst schreibt, liest und kopiert und wie lange Fotos, Filme oder Backups etwa brauchen. Er erscheint auf der Startseite, sobald Benchly vom Stick läuft.
 
 Zurück am eigenen Rechner holst du die Ergebnisse unter Ergebnisse → **Importieren** in deine Liste. Benchly zeigt alle Geräte vom Stick, du wählst aus, und schon vorhandene Ergebnisse werden übersprungen. **Mehr anzeigen** öffnet alle Ergebnisse in einem eigenen Fenster, auf Wunsch als sortierbare Tabelle aller Messwerte.
 
@@ -52,16 +52,26 @@ Benchly prüft beim Start das neueste Release in diesem Repository, zeigt die Ne
 
 ## Installation
 
+### Mac
+
 1. `Benchly.dmg` öffnen und Benchly auf „Applications“ ziehen, oder direkt auf einen USB-Stick.
 2. Benchly öffnen. Benchly hat kein Apple-Entwicklerzertifikat, deshalb blockiert macOS den ersten Start: Meldung schließen, dann Systemeinstellungen → Datenschutz & Sicherheit → ganz unten „Dennoch öffnen“. Unter macOS 12 bis 14 genügt ein Rechtsklick auf Benchly → „Öffnen“.
 
+### Windows
+
+1. `Benchly.exe` in einen eigenen Ordner legen, zum Beispiel unter „Dokumente“, oder direkt auf einen USB-Stick. Eine Installation ist nicht nötig.
+2. Benchly öffnen. Die Datei ist nicht signiert, deshalb warnt Windows beim ersten Start einer heruntergeladenen Kopie. Dann auf „Weitere Informationen“ und „Trotzdem ausführen“ klicken.
+
+Benchly braucht die WebView2-Laufzeit von Microsoft. Unter Windows 11 ist sie immer dabei, unter Windows 10 fast immer. Fehlt sie, zeigt Benchly einen Hinweis mit Download-Link.
+
 ## Voraussetzungen
 
-macOS 12 oder neuer, Apple-Chip oder Intel. Getestet ist Benchly bisher nur auf einem Mac mit Apple-Chip.
+- **Mac:** macOS 12 oder neuer, Apple-Chip oder Intel. Getestet ist Benchly bisher nur auf einem Mac mit Apple-Chip.
+- **Windows:** Windows 10 oder 11 (64 Bit) und eine Grafikkarte mit Direct3D 12. Getestet ist Benchly bisher nur auf einem PC mit Windows 11 und NVIDIA-Grafikkarte.
 
 ## Entwicklung
 
-Nötig sind die Xcode Command Line Tools, Node.js und Python 3.
+Auf dem Mac sind die Xcode Command Line Tools, Node.js und Python 3 nötig.
 
 ```bash
 scripts/test.sh                                 # Rechenkern und Oberflächenlogik prüfen
@@ -70,12 +80,15 @@ scripts/prototype.sh 0.2.0 "Neu: A; Neu: B"     # neue Version beginnen
 scripts/publish_release.sh                      # getesteten Prototyp veröffentlichen
 ```
 
-Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `publish_release.sh` veröffentlicht nur einen Stand, der genau so als Prototyp gebaut wurde, und fragt vorher nach.
+Unter Windows baut, prüft und startet `scripts\build_windows.ps1` den Prototyp. Welche Werkzeuge dafür nötig sind, steht in [docs/WINDOWS.md](docs/WINDOWS.md).
+
+Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `publish_release.sh` veröffentlicht nur einen Stand, der genau so als Prototyp gebaut wurde, und fragt vorher nach. GitHub baut danach die `Benchly.exe` und legt sie nach einigen Minuten dazu.
 
 | Ordner | Inhalt |
 |---|---|
 | `core/` | Rechenkern in C++17 für CPU, RAM und Laufwerk |
 | `macos/` | Mac-App in Swift: Metal-Szenen, Systemwerte, Prozesse, Updater |
+| `windows/` | Windows-App in C++: Direct3D-12-Szenen, Systemwerte, Prozesse, Updater |
 | `app/` | Oberfläche, Punkteberechnung und Analyse-Regeln |
-| `design/` | Logos, erzeugt mit `design/make_icons.sh` |
-| `docs/` | [USB-Stick](docs/USB-STICK.md), [Windows-Vorbereitung](docs/WINDOWS.md) |
+| `design/` | Logos, erzeugt mit `design/make_icons.sh`, für Windows danach mit `design/make_ico.mjs` |
+| `docs/` | [USB-Stick](docs/USB-STICK.md), [Windows](docs/WINDOWS.md) |
