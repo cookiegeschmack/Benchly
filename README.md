@@ -32,13 +32,14 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 ## Analyse und Prozesse
 
-- **Analyse:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze (nur Mac), Autostart-Einträge und Akkuzustand, jeweils mit einem Tipp.
+- **Schnellprüfung:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze, Autostart-Einträge sowie den Zustand von SSD und Akku, jeweils mit einem Tipp. Unter Windows kommen Speicherriegel und protokollierte Hardwarefehler dazu.
+- **Live-Werte:** zeigt Auslastung, Temperatur, Takt, Verbrauch und Lüfter in Echtzeit. Starte eine Aufzeichnung, bevor du spielst oder arbeitest: Danach erklärt Benchly, was gebremst hat und welches Programm dahintersteckt. Die Messwerte lassen sich als CSV speichern. [Welche Werte es gibt](docs/SENSOREN.md)
 - **Prozesse:** wie die Aktivitätsanzeige oder der Task-Manager, aber nach Programmen zusammengefasst und in einfacher Sprache erklärt. Benchly zeigt das zugehörige Programm im Finder oder Explorer und beendet es auf Wunsch.
 - **Schutz:** Benchly beendet nichts ohne Rückfrage. Systemwichtige Prozesse und Prozesse anderer Benutzer beendet es gar nicht.
 
 ## USB-Stick
 
-Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Mac- und Windows-Version passen auf denselben Stick und teilen sich die Ergebnisse. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Mit dem **USB-Stick-Test** erfährst du, wie schnell der Stick selbst schreibt, liest und kopiert und wie lange Fotos, Filme oder Backups etwa brauchen. Er erscheint auf der Startseite, sobald Benchly vom Stick läuft.
+Benchly läuft ohne Installation vom Stick und misst dabei den Rechner, an dem er steckt, auch beim Laufwerkstest. Kopierst du Benchly am Mac auf den Stick, kommt die aktuelle Windows-Version gleich mit. Beide teilen sich die Ergebnisse. Ergebnisse bleiben auf dem Stick, und die übertragene Datenmenge wird mitgezählt. Mit dem **USB-Stick-Test** erfährst du, wie schnell der Stick selbst schreibt, liest und kopiert und wie lange Fotos, Filme oder Backups etwa brauchen. Er erscheint auf der Startseite, sobald Benchly vom Stick läuft.
 
 Zurück am eigenen Rechner holst du die Ergebnisse unter Ergebnisse → **Importieren** in deine Liste. Benchly zeigt alle Geräte vom Stick, du wählst aus, und schon vorhandene Ergebnisse werden übersprungen. **Mehr anzeigen** öffnet alle Ergebnisse in einem eigenen Fenster, auf Wunsch als sortierbare Tabelle aller Messwerte.
 
@@ -89,4 +90,4 @@ Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `pub
 | `windows/` | Windows-App in C++: Direct3D-12-Szenen, Systemwerte, Prozesse, Updater |
 | `app/` | Oberfläche, Punkteberechnung und Analyse-Regeln |
 | `design/` | Logos, erzeugt mit `design/make_icons.sh`, für Windows danach mit `design/make_ico.mjs` |
-| `docs/` | [USB-Stick](docs/USB-STICK.md), [Windows](docs/WINDOWS.md) |
+| `docs/` | [USB-Stick](docs/USB-STICK.md), [Sensoren](docs/SENSOREN.md), [Windows](docs/WINDOWS.md) |

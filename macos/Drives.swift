@@ -17,7 +17,7 @@ enum Drives {
     }
 
     /// Läuft vom Volume im Gerätebaum nach oben, bis `visit` true liefert.
-    private static func walk(_ bsd: String, _ visit: (io_registry_entry_t) -> Bool) {
+    static func walk(_ bsd: String, _ visit: (io_registry_entry_t) -> Bool) {
         var e = IOServiceGetMatchingService(kIOMainPortDefault, IOBSDNameMatching(kIOMainPortDefault, 0, bsd))
         while e != 0 {
             if visit(e) { IOObjectRelease(e); return }
@@ -26,7 +26,7 @@ enum Drives {
             IOObjectRelease(e); e = ok ? parent : 0
         }
     }
-    private static func prop(_ e: io_registry_entry_t, _ k: String) -> Any? { IORegistryEntryCreateCFProperty(e, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() }
+    static func prop(_ e: io_registry_entry_t, _ k: String) -> Any? { IORegistryEntryCreateCFProperty(e, k as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() }
 
     static func counters(ofPath path: String) -> DriveCounters? {
         guard let bsd = bsdName(ofPath: path) else { return nil }

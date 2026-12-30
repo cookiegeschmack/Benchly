@@ -5,12 +5,13 @@ import WebKit
 let releaseRepo = "cookiegeschmack/Benchly"
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate, NSWindowDelegate {
-    let storage = Storage(), monitor = SystemMonitor(), processes = ProcessMonitor()
+    let storage = Storage(), monitor = SystemMonitor(), sensors = Sensors(), processes = ProcessMonitor()
     let stage: Stage, runner: BenchRunner, updater: UpdateManager
     let prototype = (Bundle.main.infoDictionary?["BenchlyChannel"] as? String) == "prototype"
     private var window: NSWindow!, web: WKWebView!, metrics: DispatchSourceTimer?
     private let monitorQueue = DispatchQueue(label: "benchly.monitor", qos: .utility), processQueue = DispatchQueue(label: "benchly.processes", qos: .utility)
     private var driveStart: DriveCounters?      // Stick-Zähler beim Programmstart
+    private var tracking = false, tick = 0, awake: NSObjectProtocol?      // Live-Werte: Sensoren nur lesen, solange die Oberfläche sie braucht. Benchmarks bleiben ungestört.
     private var driveHome: String { Drives.mountPoint(ofPath: Bundle.main.bundlePath) }
 
     override init() {
@@ -99,8 +100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     private func startMetrics() {
         let t = DispatchSource.makeTimerSource(queue: monitorQueue); t.schedule(deadline: .now() + 0.3, repeating: 0.5)
         t.setEventHandler { [weak self] in
-            guard let self, self.stage.visible else { return }
-            var d = self.monitor.sample()
+            guard let self, self.stage.visible || self.tracking else { return }
+            var d = self.monitor.sample(); self.tick += 1
+            if self.tracking, self.tick % 2 == 0 { d["sensors"] = self.sensors.sample() }
             if self.storage.portable, let s = self.driveStart, let n = Drives.counters(ofPath: self.driveHome) { d["stick"] = ["read": Double(n.read &- s.read), "written": Double(n.written &- s.written), "own": Double(self.storage.ownBytesWritten)] }
             self.emit("metrics", d)
         }
@@ -125,6 +127,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             fullscreen(on) { reply(true) }          // antwortet erst nach der Animation, damit sie nicht mitgemessen wird
         case "openApps": reply(AppCloser.list())
         case "closeApps": AppCloser.close((a["apps"] as? [[String: Any]]) ?? [], done: { reply(["remaining": $0]) })
+        case "track":
+            let on = a["on"] as? Bool ?? false, record = a["record"] as? Bool ?? false
+            monitorQueue.async { [weak self] in self?.tracking = on; reply(true) }
+            // Eine Aufzeichnung läuft auch hinter anderen Fenstern weiter. macOS würde Benchly sonst nach kurzer Zeit ausbremsen.
+            if on && record { if awake == nil { awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Aufzeichnung läuft") } }
+            else if let t = awake { ProcessInfo.processInfo.endActivity(t); awake = nil }
+        case "saveText":
+            let p = NSSavePanel(), text = str("text"); p.nameFieldStringValue = str("name"); p.canCreateDirectories = true
+            p.beginSheetModal(for: window) { r in
+                guard r == .OK, let u = p.url else { reply(["cancelled": true]); return }
+                do { try text.write(to: u, atomically: true, encoding: .utf8); reply(["ok": true, "path": u.path]) } catch { reply(["ok": false, "message": error.localizedDescription]) }
+            }
         case "volumes": monitorQueue.async { reply(Drives.all()) }
         case "facts": processQueue.async { reply(SystemMonitor.facts()) }
         case "processes": processQueue.async { [processes] in reply(processes.sample()) }
@@ -139,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             let pane = ["login": "com.apple.LoginItems-Settings.extension", "storage": "com.apple.settings.Storage", "battery": "com.apple.Battery-Settings.extension"][str("pane")]
             if let pane, let u = URL(string: "x-apple.systempreferences:\(pane)") { NSWorkspace.shared.open(u) }; reply(pane != nil)
         case "openActivityMonitor": NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")); reply(true)
-        case "installToDrive": DispatchQueue.global(qos: .userInitiated).async { reply(PortableInstaller.install(to: str("volume"))) }
+        case "installToDrive": DispatchQueue.global(qos: .userInitiated).async { reply(PortableInstaller.install(to: str("volume"), repo: releaseRepo)) }
         case "openData": NSWorkspace.shared.open(storage.dir); reply(true)
         case "saveSettings": attempt { try self.storage.saveSettings(a["data"] as? [String: Any] ?? [:]); return true }
         case "saveResult": attempt { try self.storage.saveResult(str("id"), a["data"] as? [String: Any] ?? [:]); self.resultsChanged(except: m.webView); return true }

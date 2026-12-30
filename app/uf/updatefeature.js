@@ -141,7 +141,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => el.classList.remove('show'), 2600);
+    toast.timer = setTimeout(() => el.classList.remove('show'), Math.max(2600, String(msg).length * 60));      // Benchly: lange Hinweise bleiben länger stehen
   }
 
   function setStatus(text) {

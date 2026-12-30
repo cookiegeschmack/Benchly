@@ -21,7 +21,7 @@ private:
 };
 
 // ───────── Laufwerke (Drives.cpp) ─────────
-struct DriveCounters { uint64_t read = 0, written = 0; };
+struct DriveCounters { uint64_t read = 0, written = 0, idle = 0, time = 0; };      // idle/time: Leerlauf und Uhr des Laufwerks
 namespace Drives {
 fs::path systemRoot();                                       // „C:\“
 fs::path rootOf(const fs::path &p);                          // „E:\Benchly\x“ → „E:\“
@@ -80,10 +80,26 @@ public:
   json sample();
   static json machine(const std::string &gpu);
   static json facts();                                       // Rohdaten, bewertet wird in app/js/analysis.js
+  static double dischargeWatts();                            // was der Akku gerade abgibt, 0 = unbekannt
 private:
   std::vector<std::pair<uint64_t, uint64_t>> last;           // je Kern: gesamt, untätig
   void *query = nullptr, *load = nullptr, *memory = nullptr;
   json gpu();
+};
+
+// ───────── Sensoren für die Live-Werte (Sensors.cpp) ─────────
+class Sensors {
+public:
+  Sensors(); ~Sensors();
+  json sample();                                             // immer im selben Thread, Raten gelten seit dem letzten Aufruf
+  static json drive(const fs::path &root);                   // Selbstauskunft des Laufwerks (SMART)
+  static json memoryModules();
+  static int hardwareErrors();
+private:
+  struct Gpu; std::unique_ptr<Gpu> graphics;
+  void *query = nullptr, *performance = nullptr, *frequency = nullptr, *limit = nullptr, *zones = nullptr, *energy = nullptr;
+  std::map<std::wstring, std::pair<double, double>> range;   // je Wärmezone: kleinster und größter Wert
+  std::optional<DriveCounters> last; double lastAt = 0, healthAt = -1e9; json health = json::object();
 };
 
 // ───────── Prozesse (ProcessMonitor.cpp) ─────────

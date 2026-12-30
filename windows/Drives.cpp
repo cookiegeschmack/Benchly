@@ -64,7 +64,7 @@ fs::path Drives::resolve(const std::string &v) { return v.empty() || v == "/" ? 
 std::optional<DriveCounters> Drives::counters(const fs::path &root) {
   auto n = number(open(device(root))); if (!n) return std::nullopt;
   DISK_PERFORMANCE p{}; if (!ask(open(L"\\\\.\\PhysicalDrive" + std::to_wstring(*n)), IOCTL_DISK_PERFORMANCE, p)) return std::nullopt;
-  return DriveCounters{uint64_t(p.BytesRead.QuadPart), uint64_t(p.BytesWritten.QuadPart)};
+  return DriveCounters{uint64_t(p.BytesRead.QuadPart), uint64_t(p.BytesWritten.QuadPart), uint64_t(p.IdleTime.QuadPart), uint64_t(p.QueryTime.QuadPart)};
 }
 int Drives::usbSpeed(const fs::path &root) {
   auto n = number(open(device(root))); if (!n) return -1;

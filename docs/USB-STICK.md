@@ -23,12 +23,16 @@ Danach liegt auf dem Stick:
 
 ```
 Benchly/
-├── Benchly.app             am Mac kopiert
-├── Benchly.exe             unter Windows kopiert
+├── Benchly.app             für den Mac
+├── Benchly.exe             für Windows
 └── Benchly-Daten/          Ergebnisse und Einstellungen
 ```
 
-Jede Version kopiert nur sich selbst. Soll der Stick an beiden Systemen laufen, richtest du ihn einmal am Mac und einmal unter Windows ein. Die Ergebnisse landen im selben Ordner.
+**Am Mac** kopiert Benchly beide Versionen. Die `Benchly.exe` lädt es dafür aus dem neuesten Release auf GitHub und vergleicht ihre Prüfsumme. Liegt schon eine gleiche oder neuere auf dem Stick, bleibt sie dort. Ohne Internet kommt nur die Mac-Version auf den Stick, und Benchly sagt dir das.
+
+**Unter Windows** kopiert Benchly nur sich selbst. Soll der Stick auch an Macs laufen, richtest du ihn am Mac ein.
+
+Beide Versionen speichern ihre Ergebnisse im selben Ordner.
 
 ## Auf einem anderen Mac starten
 
