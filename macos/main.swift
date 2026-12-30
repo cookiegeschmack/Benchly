@@ -153,7 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             let pane = ["login": "com.apple.LoginItems-Settings.extension", "storage": "com.apple.settings.Storage", "battery": "com.apple.Battery-Settings.extension"][str("pane")]
             if let pane, let u = URL(string: "x-apple.systempreferences:\(pane)") { NSWorkspace.shared.open(u) }; reply(pane != nil)
         case "openActivityMonitor": NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app")); reply(true)
-        case "installToDrive": DispatchQueue.global(qos: .userInitiated).async { reply(PortableInstaller.install(to: str("volume"))) }
+        case "installToDrive": DispatchQueue.global(qos: .userInitiated).async { reply(PortableInstaller.install(to: str("volume"), repo: releaseRepo)) }
         case "openData": NSWorkspace.shared.open(storage.dir); reply(true)
         case "saveSettings": attempt { try self.storage.saveSettings(a["data"] as? [String: Any] ?? [:]); return true }
         case "saveResult": attempt { try self.storage.saveResult(str("id"), a["data"] as? [String: Any] ?? [:]); self.resultsChanged(except: m.webView); return true }

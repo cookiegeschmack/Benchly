@@ -15,7 +15,8 @@ window.APP_CHANGELOG = [
       "Neu in der Analyse: Live-Werte zeigen Temperatur, Takt, Verbrauch und Lüfter in Echtzeit",
       "Aufzeichnung beim Spielen oder Arbeiten: Danach erklärt Benchly, was gebremst hat und welches Programm dahintersteckt",
       "Die Schnellprüfung bewertet jetzt auch den Zustand der SSD und die Temperaturen",
-      "Messwerte lassen sich als CSV speichern"
+      "Messwerte lassen sich als CSV speichern",
+      "USB-Stick: Kopierst du Benchly am Mac auf einen Stick, kommt die aktuelle Windows-Version gleich mit"
     ]
   },
   {
