@@ -31,19 +31,26 @@ std::string shorten(std::wstring s) {      // „AMD Ryzen 5 3600 6-Core Process
 }
 bool placeholder(const std::wstring &s) { const std::wstring l = lower(s); return l.empty() || l.find(L"o.e.m") != std::wstring::npos || l == L"system product name" || l == L"system manufacturer" || l == L"default string" || l == L"system version" || l == L"invalid"; }
 
-json battery() {
-  SYSTEM_POWER_STATUS p{}; if (!GetSystemPowerStatus(&p) || p.BatteryFlag == 255 || (p.BatteryFlag & 128)) return nullptr;
-  json r = {{"plugged", p.ACLineStatus == 1}, {"charge", p.BatteryLifePercent <= 100 ? p.BatteryLifePercent / 100.0 : 0}, {"cycles", 0}, {"health", 0}};
-  HDEVINFO set = SetupDiGetClassDevsW(&GUID_DEVCLASS_BATTERY, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); if (set == INVALID_HANDLE_VALUE) return r;
-  double design = 0, full = 0; ULONG cycles = 0; SP_DEVICE_INTERFACE_DATA di{sizeof di, {}, 0, 0};
+/// Ruft `each(Gerät, Abfrage, Angaben)` für jeden eingebauten Akku auf
+template <class F> void eachBattery(F each) {
+  HDEVINFO set = SetupDiGetClassDevsW(&GUID_DEVCLASS_BATTERY, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); if (set == INVALID_HANDLE_VALUE) return;
+  SP_DEVICE_INTERFACE_DATA di{sizeof di, {}, 0, 0};
   for (DWORD i = 0; SetupDiEnumDeviceInterfaces(set, nullptr, &GUID_DEVCLASS_BATTERY, i, &di); i++) {
     DWORD n = 0; SetupDiGetDeviceInterfaceDetailW(set, &di, nullptr, 0, &n, nullptr); std::vector<char> b(n); auto *d = reinterpret_cast<SP_DEVICE_INTERFACE_DETAIL_DATA_W *>(b.data()); if (n < sizeof *d) continue; d->cbSize = sizeof *d;
     if (!SetupDiGetDeviceInterfaceDetailW(set, &di, d, n, nullptr, nullptr)) continue;
     Handle h(CreateFileW(d->DevicePath, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr)); if (!h) continue;
     BATTERY_QUERY_INFORMATION q{}; DWORD wait = 0; BATTERY_INFORMATION bi{}; if (!DeviceIoControl(h.h, IOCTL_BATTERY_QUERY_TAG, &wait, sizeof wait, &q.BatteryTag, sizeof q.BatteryTag, &n, nullptr) || !q.BatteryTag) continue;
-    if (DeviceIoControl(h.h, IOCTL_BATTERY_QUERY_INFORMATION, &q, sizeof q, &bi, sizeof bi, &n, nullptr) && (bi.Capabilities & BATTERY_SYSTEM_BATTERY)) { design += bi.DesignedCapacity; full += bi.FullChargedCapacity; cycles = std::max(cycles, bi.CycleCount); }
+    if (DeviceIoControl(h.h, IOCTL_BATTERY_QUERY_INFORMATION, &q, sizeof q, &bi, sizeof bi, &n, nullptr) && (bi.Capabilities & BATTERY_SYSTEM_BATTERY)) each(h.h, q, bi);
   }
-  SetupDiDestroyDeviceInfoList(set); r["cycles"] = cycles; r["health"] = design > 0 ? std::min(1.0, full / design) : 0; return r;
+  SetupDiDestroyDeviceInfoList(set);
+}
+json battery() {
+  SYSTEM_POWER_STATUS p{}; if (!GetSystemPowerStatus(&p) || p.BatteryFlag == 255 || (p.BatteryFlag & 128)) return nullptr;
+  json r = {{"plugged", p.ACLineStatus == 1}, {"charge", p.BatteryLifePercent <= 100 ? p.BatteryLifePercent / 100.0 : 0}};
+  double design = 0, full = 0; ULONG cycles = 0; bool relative = false;
+  eachBattery([&](HANDLE, BATTERY_QUERY_INFORMATION &, const BATTERY_INFORMATION &b) { design += b.DesignedCapacity; full += b.FullChargedCapacity; cycles = std::max(cycles, b.CycleCount); relative |= (b.Capabilities & BATTERY_CAPACITY_RELATIVE) != 0; });
+  r["cycles"] = cycles; r["health"] = design > 0 ? std::min(1.0, full / design) : 0; if (full > 0 && !relative) r["wattHours"] = full / 1000;      // sonst nur Verhältniszahlen ohne Einheit
+  return r;
 }
 
 /// Programm aus einer Befehlszeile lesen: „"C:\X\a.exe" -min“ oder „C:\Program Files\X\a.exe -min“
@@ -143,8 +150,19 @@ json SystemMonitor::machine(const std::string &gpuName) {
   return d;
 }
 
+double SystemMonitor::dischargeWatts() {
+  double mw = 0; eachBattery([&](HANDLE h, BATTERY_QUERY_INFORMATION &q, const BATTERY_INFORMATION &b) {
+    BATTERY_WAIT_STATUS w{}; w.BatteryTag = q.BatteryTag; BATTERY_STATUS s{}; DWORD n = 0;
+    if (!(b.Capabilities & BATTERY_CAPACITY_RELATIVE) && DeviceIoControl(h, IOCTL_BATTERY_QUERY_STATUS, &w, sizeof w, &s, sizeof s, &n, nullptr) && s.Rate != LONG(BATTERY_UNKNOWN_RATE) && s.Rate < 0) mw -= s.Rate;
+  });
+  return mw / 1000;
+}
+
 json SystemMonitor::facts() {
   SYSTEM_POWER_STATUS p{}; GetSystemPowerStatus(&p); json d = {{"uptime", double(GetTickCount64()) / 1000}, {"system", Drives::describe(Drives::systemRoot())}, {"autostart", autostart()}, {"lowPower", p.SystemStatusFlag == 1}};
   if (json b = battery(); !b.is_null()) d["battery"] = b;
+  if (json x = Sensors::drive(Drives::systemRoot()); !x.empty()) d["disk"] = x;
+  if (json m = Sensors::memoryModules(); !m.is_null()) d["memory"] = m;
+  if (const int n = Sensors::hardwareErrors(); n >= 0) d["hardwareErrors"] = n;
   return d;
 }

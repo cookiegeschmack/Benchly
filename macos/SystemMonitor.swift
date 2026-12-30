@@ -72,8 +72,10 @@ final class SystemMonitor {
         let nested = p["BatteryData"] as? [String: Any] ?? [:]      // neuere macOS-Versionen führen die Kapazitäten hier
         let n = { (k: String) in ((p[k] ?? nested[k]) as? NSNumber)?.doubleValue ?? 0 }
         let design = n("DesignCapacity"), full = n("NominalChargeCapacity") > 0 ? n("NominalChargeCapacity") : n("AppleRawMaxCapacity")
-        return ["cycles": n("CycleCount"), "health": design > 0 ? min(1, full / design) : 0, "charge": n("MaxCapacity") > 0 ? n("CurrentCapacity") / n("MaxCapacity") : 0,
+        var d: [String: Any] = ["cycles": n("CycleCount"), "health": design > 0 ? min(1, full / design) : 0, "charge": n("MaxCapacity") > 0 ? n("CurrentCapacity") / n("MaxCapacity") : 0,
                 "plugged": (p["ExternalConnected"] as? Bool) ?? false]
+        let cells = (n("Voltage") / 3900).rounded(); if full > 0, cells > 0 { d["wattHours"] = full * cells * 3.85 / 1000 }      // Nennspannung je Zelle, die gemessene schwankt mit dem Ladestand
+        return d
     }
 
     /// „Mac16,8“ → „MacBook Pro“
@@ -113,6 +115,8 @@ final class SystemMonitor {
         var d: [String: Any] = ["uptime": Date().timeIntervalSince1970 - Double(boot.tv_sec), "thermal": ProcessInfo.processInfo.thermalState.rawValue, "system": Drives.describe("/"), "autostart": autostart()]
         d["lowPower"] = ProcessInfo.processInfo.isLowPowerModeEnabled
         if let b = battery() { d["battery"] = b }
+        var disk = Drives.health(ofPath: "/") ?? [:]; if let m = Drives.hardware(ofPath: "/")["medium"] as? String { disk["rotating"] = m == "Rotational" }
+        if !disk.isEmpty { d["disk"] = disk }
         return d
     }
 

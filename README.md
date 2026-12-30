@@ -32,7 +32,8 @@ Ein **Dauertest** (2 bis 10 Minuten) prüft, ob die Leistung unter Last nachläs
 
 ## Analyse und Prozesse
 
-- **Analyse:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze (nur Mac), Autostart-Einträge und Akkuzustand, jeweils mit einem Tipp.
+- **Schnellprüfung:** beobachtet den Rechner einige Sekunden und meldet unnötige Verbraucher, knappen Speicher, volle Laufwerke, Hitze, Autostart-Einträge sowie den Zustand von SSD und Akku, jeweils mit einem Tipp. Unter Windows kommen Speicherriegel und protokollierte Hardwarefehler dazu.
+- **Live-Werte:** zeigt Auslastung, Temperatur, Takt, Verbrauch und Lüfter in Echtzeit. Starte eine Aufzeichnung, bevor du spielst oder arbeitest: Danach erklärt Benchly, was gebremst hat und welches Programm dahintersteckt. Die Messwerte lassen sich als CSV speichern. [Welche Werte es gibt](docs/SENSOREN.md)
 - **Prozesse:** wie die Aktivitätsanzeige oder der Task-Manager, aber nach Programmen zusammengefasst und in einfacher Sprache erklärt. Benchly zeigt das zugehörige Programm im Finder oder Explorer und beendet es auf Wunsch.
 - **Schutz:** Benchly beendet nichts ohne Rückfrage. Systemwichtige Prozesse und Prozesse anderer Benutzer beendet es gar nicht.
 
@@ -89,4 +90,4 @@ Neue Versionen entstehen immer zuerst als Prototyp auf dem eigenen Rechner. `pub
 | `windows/` | Windows-App in C++: Direct3D-12-Szenen, Systemwerte, Prozesse, Updater |
 | `app/` | Oberfläche, Punkteberechnung und Analyse-Regeln |
 | `design/` | Logos, erzeugt mit `design/make_icons.sh`, für Windows danach mit `design/make_ico.mjs` |
-| `docs/` | [USB-Stick](docs/USB-STICK.md), [Windows](docs/WINDOWS.md) |
+| `docs/` | [USB-Stick](docs/USB-STICK.md), [Sensoren](docs/SENSOREN.md), [Windows](docs/WINDOWS.md) |

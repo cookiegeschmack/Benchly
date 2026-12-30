@@ -10,6 +10,7 @@
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <shobjidl.h>
 #include <shlwapi.h>
 #include <uiautomation.h>
 #include <windowsx.h>
@@ -55,12 +56,13 @@ using ViewPtr = std::shared_ptr<View>;
 
 class App {
 public:
-  Storage storage; Stage stage; BenchRunner runner{stage, storage}; SystemMonitor monitor; ProcessMonitor processes; UpdateManager updater; const bool prototype;
+  Storage storage; Stage stage; BenchRunner runner{stage, storage}; SystemMonitor monitor; Sensors sensors; ProcessMonitor processes; UpdateManager updater; const bool prototype;
   App(bool proto) : updater(storage.dir, BENCHLY_VERSION, proto), prototype(proto) {}
   int run();
 private:
   ViewPtr main, results; json filter = json::object(); ComPtr<ICoreWebView2Environment> env; ComPtr<IDCompositionDevice> dcomp; SerialQueue monitorQueue, processQueue, iconQueue; fs::path webData; HANDLE browser = nullptr; bool ready = false;
-  bool closing = false, full = false, fullByUs = false; WINDOWPLACEMENT before{}; std::optional<DriveCounters> driveStart; const fs::path driveHome = Drives::rootOf(exePath());
+  bool closing = false, full = false, fullByUs = false; std::atomic<bool> tracking{false};      // Live-Werte: Sensoren nur lesen, solange die Oberfläche sie braucht. Benchmarks bleiben ungestört.
+  WINDOWPLACEMENT before{}; std::optional<DriveCounters> driveStart; const fs::path driveHome = Drives::rootOf(exePath());
 
   const wchar_t *title() const { return prototype ? L"Benchly Prototyp" : L"Benchly"; }
   static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l);
@@ -234,6 +236,13 @@ void App::command(const ViewPtr &v, const std::string &cmd, const json &a, Reply
   else if (cmd == "session") { const bool on = flag(a, "on"); runner.session(on); if (!on) runner.cleanup(); fullscreen(on, [reply] { reply(true); }); }      // antwortet erst nach dem Umschalten, damit es nicht mitgemessen wird
   else if (cmd == "openApps") processQueue.run([reply] { reply(AppCloser::list()); });
   else if (cmd == "closeApps") AppCloser::close(a.contains("apps") ? a["apps"] : json::array(), [reply](json r) { reply({{"remaining", r}}); });
+  else if (cmd == "track") { tracking = flag(a, "on"); reply(true); }
+  else if (cmd == "saveText") {
+    ComPtr<IFileSaveDialog> d; ComPtr<IShellItem> item; wchar_t *p = nullptr; const COMDLG_FILTERSPEC types[] = {{L"Tabelle (CSV)", L"*.csv"}}; if (FAILED(CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&d)))) throw std::runtime_error("Der Dialog zum Speichern lässt sich nicht öffnen.");
+    d->SetFileTypes(1, types); d->SetDefaultExtension(L"csv"); d->SetFileName(wide(str(a, "name")).c_str());
+    if (FAILED(d->Show(h)) || FAILED(d->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &p))) return reply({{"cancelled", true}});
+    const fs::path to = p; CoTaskMemFree(p); try { writeFile(to, str(a, "text")); reply({{"ok", true}, {"path", utf8(to)}}); } catch (const std::exception &e) { reply({{"ok", false}, {"message", e.what()}}); }
+  }
   else if (cmd == "volumes") monitorQueue.run([reply] { reply(Drives::all()); });
   else if (cmd == "facts") monitorQueue.run([reply] { reply(SystemMonitor::facts()); });
   else if (cmd == "processes") processQueue.run([this, reply] { reply(processes.sample()); });
@@ -256,8 +265,8 @@ void App::command(const ViewPtr &v, const std::string &cmd, const json &a, Reply
 
 void App::metrics() {
   background([this] {
-    for (monitor.sample();;) {
-      Sleep(500); if (!stage.visible) continue; json d = monitor.sample();
+    unsigned tick = 0; for (monitor.sample();;) {
+      Sleep(500); if (!stage.visible && !tracking) continue; json d = monitor.sample(); if (tracking && ++tick % 2 == 0) d["sensors"] = sensors.sample();
       if (storage.portable && driveStart) if (auto n = Drives::counters(driveHome)) d["stick"] = {{"read", n->read - driveStart->read}, {"written", n->written - driveStart->written}, {"own", storage.ownBytesWritten.load()}};
       onMain([this, d] { if (!closing) main->emit("metrics", d); });
     }
@@ -306,7 +315,7 @@ void App::finish() {
 }
 
 void print(const json &j) { const std::string s = dump(j, 2) + "\n"; DWORD n; if (!GetStdHandle(STD_OUTPUT_HANDLE)) AttachConsole(ATTACH_PARENT_PROCESS); WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), s.data(), DWORD(s.size()), &n, nullptr); }
-/// Prüfwerkzeuge ohne Fenster:  --scene gpu_shards [--seconds 10] [--snapshot bild.png]   und   --info machine|metrics|facts|volumes|processes|apps|import
+/// Prüfwerkzeuge ohne Fenster:  --scene gpu_shards [--seconds 10] [--snapshot bild.png]   und   --info machine|metrics|sensors|facts|volumes|processes|apps|import
 int tool(const std::map<std::wstring, std::wstring> &o) {
   auto get = [&](const wchar_t *k, const wchar_t *d) { auto i = o.find(k); return i == o.end() ? std::wstring(d) : i->second; };
   if (o.count(L"--scene")) {
@@ -316,7 +325,7 @@ int tool(const std::map<std::wstring, std::wstring> &o) {
   }
   const std::wstring w = get(L"--info", L"");
   if (w == L"machine") { Stage s; print(SystemMonitor::machine(s.gpuName())); } else if (w == L"facts") print(SystemMonitor::facts()); else if (w == L"volumes") print(Drives::all()); else if (w == L"apps") print(AppCloser::list()); else if (w == L"import") print(ResultImporter::scan({}));
-  else if (w == L"metrics") { SystemMonitor m; m.sample(); Sleep(1000); print(m.sample()); } else if (w == L"processes") { ProcessMonitor p; p.sample(); Sleep(1000); print(p.sample()); } else return 2;
+  else if (w == L"metrics") { SystemMonitor m; m.sample(); Sleep(1000); print(m.sample()); } else if (w == L"sensors") { Sensors s; s.sample(); Sleep(1000); print(s.sample()); } else if (w == L"processes") { ProcessMonitor p; p.sample(); Sleep(1000); print(p.sample()); } else return 2;
   return 0;
 }
 } // namespace

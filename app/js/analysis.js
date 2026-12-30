@@ -53,10 +53,30 @@
     const auto = f.autostart || [], orphan = auto.filter(a => a.missing);
     if (orphan.length) add('info', `${orphan.length} ${orphan.length === 1 ? 'verwaister Autostart-Eintrag' : 'verwaiste Autostart-Einträge'}`, `Das zugehörige Programm gibt es nicht mehr: ${orphan.slice(0, 3).map(a => a.label).join(', ')}.`, 'Meist Reste gelöschter Programme. Sie bremsen kaum, können aber weg.', { cmd: 'openSettings', args: { pane: 'login' }, label: login });
     if (auto.length > 12) add('info', `${auto.length} Programme starten automatisch mit`, 'Viele Helfer verlängern den Start und laufen dauerhaft im Hintergrund.', 'Schalte ab, was du nicht brauchst.', { cmd: 'openSettings', args: { pane: 'login' }, label: login });
+    hardware(f, metrics, win, add);
     if (f.lowPower) add('info', 'Der Stromsparmodus ist an', 'Der Rechner läuft absichtlich langsamer.', 'Für volle Leistung ausschalten.', { cmd: 'openSettings', args: { pane: 'battery' }, label: 'Batterie-Einstellungen' });
     if (f.battery && f.battery.health > 0 && f.battery.health < .8) add('warning', 'Der Akku ist verschlissen', `Er schafft noch ${pct(f.battery.health)} der ursprünglichen Kapazität (${f.battery.cycles} Ladezyklen).`, 'Ein Tausch lohnt sich. Bei schwachem Akku kann der Rechner zudem drosseln.');
     if (!out.some(x => x.level === 'critical' || x.level === 'warning')) add('good', out.length ? 'Keine ernsten Probleme gefunden' : 'Keine Probleme gefunden', `Prozessor, Arbeitsspeicher${f.thermal == null ? ' und Laufwerk' : ', Laufwerk und Temperatur'} sind im grünen Bereich.`, '');
     return sort(out);
+  }
+
+  /** Zustand der Bauteile: Laufwerk, Temperaturen, Speicherriegel und vom System gemeldete Fehler */
+  function hardware(f, metrics, win, add) {
+    const d = f.disk || {}, s = metrics.sensors || {}, name = d.rotating ? 'Festplatte' : 'SSD', deg = x => Math.round(x) + ' °C', backup = 'Sichere wichtige Daten sofort auf ein anderes Laufwerk und plane einen Tausch ein.';
+    // Bit 0: Reserve aufgebraucht, 2: unzuverlässig, 3: nur noch lesbar. Bit 1 meldet nur Wärme und zählt unten.
+    if (d.failing || (d.warning & 13)) add('critical', `Die ${name} meldet einen Defekt`, 'Die Selbstdiagnose des Laufwerks warnt vor einem Ausfall.', backup);
+    else if (d.bad > 0) add('warning', `Die ${name} hat defekte Stellen`, `${d.bad.toLocaleString('de-DE')} Bereiche sind defekt oder unsicher.`, 'Sichere wichtige Daten und beobachte, ob die Zahl wächst.');
+    else if (d.used >= 100) add('warning', 'Die SSD hat ihre geplante Lebensdauer erreicht', `Laut Hersteller sind ${d.used} % der vorgesehenen Schreibmenge verbraucht.`, 'Sie kann noch lange laufen. Halte eine aktuelle Sicherung bereit.');
+    else if (d.used >= 80) add('info', 'Die SSD ist stark genutzt', `${d.used} % der vorgesehenen Schreibmenge sind verbraucht.`, 'Kein Grund zur Eile, aber eine regelmäßige Sicherung ist wichtig.');
+    if (d.errors > 0 && !d.failing && !(d.warning & 13)) add('info', 'Die SSD hat Lesefehler protokolliert', `${d.errors.toLocaleString('de-DE')} seit der Herstellung.`, 'Steigt die Zahl, sichere deine Daten und tausche das Laufwerk.');
+    if (d.rotating) add('warning', 'Das System läuft auf einer Festplatte', 'Programme und Dateien öffnen dadurch deutlich langsamer als mit einer SSD.', 'Der Umstieg auf eine SSD bringt mehr als jeder andere Umbau.');
+    const warm = (s.disk || {}).warn || (d.rotating ? 55 : 70), t = (s.disk || {}).temp || d.temp; if (t >= warm) add('warning', `Die ${name} ist zu heiß`, `Gerade ${deg(t)}. Ab etwa ${deg(warm)} bremst sie sich zum Schutz.`, 'Sorge für mehr Luft am Rechner.');
+    const cpu = (s.cpu || {}).temp; if (cpu >= 75 && metrics.cpu < .15) add('warning', 'Der Prozessor ist ohne Last sehr warm', `${deg(cpu)} bei nur ${pct(metrics.cpu)} Auslastung.`, 'Häufig verstopft Staub den Lüfter, oder der Rechner bekommt zu wenig Luft.');
+    if (s.batteryTemp >= 40) add(s.batteryTemp >= 45 ? 'warning' : 'info', 'Der Akku ist warm', `Gerade ${deg(s.batteryTemp)}. Dauerhafte Wärme lässt ihn schneller altern.`, 'Nicht in der Sonne oder auf weichen Unterlagen betreiben.');
+    const m = f.memory, list = (m && m.modules) || [], slow = list.filter(x => x.speed > 0 && x.configured > 0 && x.configured < x.speed * .9)[0];
+    if (list.length === 1 && m.slots > 1) add('info', 'Nur ein Speicherriegel ist eingebaut', 'Der Prozessor kann den Arbeitsspeicher dadurch nur halb so schnell ansprechen. Das bremst vor allem Spiele.', `Ein zweiter, gleicher Riegel mit ${gb(list[0].size * GB / 1073741824)} behebt das.`);
+    if (slow) add('info', 'Der Arbeitsspeicher läuft langsamer als möglich', `Eingestellt sind ${slow.configured} MT/s, möglich wären ${slow.speed} MT/s.`, 'Im BIOS lässt sich das meist mit dem Profil XMP oder EXPO einschalten.');
+    if (f.hardwareErrors > 0) add('warning', 'Windows hat Hardwarefehler protokolliert', `${f.hardwareErrors.toLocaleString('de-DE')} in den letzten 30 Tagen.`, 'Übertaktung zurücknehmen, BIOS und Treiber aktualisieren. Bleiben die Fehler, Arbeitsspeicher prüfen lassen.');
   }
 
   /** Auffälligkeiten beim USB-Stick-Test */

@@ -44,6 +44,11 @@ if (-not $NoTest) {
     if ((Test-Path $file) -or (Test-Path "$file.kopie")) { Stop-Build 'Testdatei wurde nicht gelöscht.' }
     & $cli disk_seq_read --file (Join-Path $tmp 'fehlt.tmp') | Out-Null; if (-not $LASTEXITCODE) { Stop-Build 'Fehlende Testdatei wurde nicht gemeldet.' }
     Write-Host '✓ Rechenkern'
+    foreach ($i in 'sensors', 'facts', 'metrics') {      # müssen auch ohne lesbare Sensoren durchlaufen
+      $out = Join-Path $tmp "$i.json"; $p = Start-Process (Join-Path $build 'out\Benchly.exe') "--info $i" -Wait -PassThru -RedirectStandardOutput $out; if ($p.ExitCode) { Stop-Build "Abfrage ${i}: Fehlercode $($p.ExitCode)" }
+      try { $r = Get-Content $out -Raw -Encoding UTF8 | ConvertFrom-Json } catch { Stop-Build "Abfrage ${i}: keine gültige Antwort" }; if ($i -eq 'sensors') { Write-Host "  Sensoren: $($r | ConvertTo-Json -Compress -Depth 5)" }; if ($i -eq 'facts') { Write-Host "  Laufwerk: $($r.disk | ConvertTo-Json -Compress)  Speicher: $($r.memory | ConvertTo-Json -Compress -Depth 5)  Hardwarefehler: $($r.hardwareErrors)" }
+    }
+    Write-Host '✓ Systemwerte und Sensoren'
     foreach ($s in 'gpu_shards', 'gpu_hall', 'gpu_particles') {
       # Eine Fenster-Anwendung wartet nur mit Start-Process und liefert so auch ihren Rückgabewert
       $out = Join-Path $tmp "$s.json"; $p = Start-Process (Join-Path $build 'out\Benchly.exe') "--scene $s --seconds 1" -Wait -PassThru -RedirectStandardOutput $out; $r = Get-Content $out -Raw -Encoding UTF8 | ConvertFrom-Json

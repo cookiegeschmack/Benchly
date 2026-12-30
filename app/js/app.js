@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const { $, $$, bytes, esc } = g.UI, boot = g.Bridge.boot, win = (boot.machine || {}).platform === 'win'; document.body.classList.toggle('win', win);
-  g.App = { show(v) { $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v)); $$('#side [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); $('main').scrollTop = 0; return g.Views[v](); } };
+  g.App = { show(v) { $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v)); $$('#side [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); $('main').scrollTop = 0; g.Bridge.emit('view', v); return g.Views[v](); } };
   $('#side').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) g.App.show(b.dataset.view); });
 
   if (g.Bridge.solo) { document.body.classList.add('solo'); document.title = 'Alle Ergebnisse'; g.App.show('results'); return; }

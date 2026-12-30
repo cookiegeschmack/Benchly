@@ -28,11 +28,11 @@
   function showTip(e, text) { tip.textContent = text; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 18 + r.height > innerHeight ? e.clientY - r.height - 10 : e.clientY + 18) + 'px'; }
   document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(e, el.dataset.tip); else if (!(e.target.classList && e.target.classList.contains('spark'))) tip.hidden = true; });
 
-  /** Linie mit zarter Fläche, Nulllinie unten. opts: {color, fmt, hover} */
+  /** Linie mit zarter Fläche, Nulllinie unten. opts: {color, fmt, top: fester Höchstwert} */
   function line(cv, data, opts) {
     const k = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
     if (cv.width !== Math.round(w * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
-    const c = cv.getContext('2d'), max = Math.max(...data, 1e-9) * 1.12, X = i => 2 + (w - 6) * (data.length > 1 ? i / (data.length - 1) : 1), Y = v => h - 1 - (h - 6) * v / max;
+    const c = cv.getContext('2d'), max = opts.top ? opts.top * 1.04 : Math.max(...data, 1e-9) * 1.12, X = i => 2 + (w - 6) * (data.length > 1 ? i / (data.length - 1) : 1), Y = v => h - 1 - (h - 6) * v / max;
     c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, w, h); c.strokeStyle = color('line-2'); c.lineWidth = 1; c.beginPath(); c.moveTo(0, h - .5); c.lineTo(w, h - .5); c.stroke();
     if (data.length < 2) return;
     c.beginPath(); data.forEach((v, i) => (i ? c.lineTo(X(i), Y(v)) : c.moveTo(X(i), Y(v)))); c.strokeStyle = opts.color; c.lineWidth = 2; c.lineJoin = c.lineCap = 'round'; c.stroke();
