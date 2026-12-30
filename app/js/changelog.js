@@ -8,6 +8,15 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.4.1',
+    date: '2026-12-30',
+    title: "Neu in dieser Version",
+    items: [
+      "Ergebnisse zeigen jetzt auch die Grafikkarte, bei neuen Tests unter Windows mit Speicher und Treiberversion",
+      "Die Tabelle mit allen Ergebnissen hat eine eigene Spalte für die Grafikkarte"
+    ]
+  },
+  {
     version: '0.4.0',
     date: '2026-12-30',
     title: "Neu in dieser Version",

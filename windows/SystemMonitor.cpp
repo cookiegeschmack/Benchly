@@ -131,13 +131,14 @@ json SystemMonitor::sample() {
   return {{"cores", cores}, {"cpu", cores.empty() ? 0 : sum / double(cores.size())}, {"memory", {{"total", total}, {"used", total - avail}, {"swap", swap}, {"pressure", avail < total * .03 ? 4 : scarce || avail < total * .08 ? 2 : 1}}}, {"gpu", gpu()}};
 }
 
-json SystemMonitor::machine(const std::string &gpuName) {
+json SystemMonitor::machine(const json &card) {
   const wchar_t *bios = L"HARDWARE\\DESCRIPTION\\System\\BIOS", *nt = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"; const HKEY lm = HKEY_LOCAL_MACHINE;
   std::wstring maker = reg(lm, bios, L"SystemManufacturer"), model = reg(lm, bios, L"SystemProductName"); if (startsWith(maker, L"Lenovo") && !placeholder(reg(lm, bios, L"SystemVersion"))) model = reg(lm, bios, L"SystemVersion");      // Lenovo führt dort den Namen, sonst nur eine Nummer
   if (placeholder(model)) { maker = reg(lm, bios, L"BaseBoardManufacturer"); model = reg(lm, bios, L"BaseBoardProduct"); }
   const int build = _wtoi(reg(lm, nt, L"CurrentBuildNumber").c_str()); ULONGLONG kb = 0; MEMORYSTATUSEX m{}; m.dwLength = sizeof m; GlobalMemoryStatusEx(&m); if (!GetPhysicallyInstalledSystemMemory(&kb)) kb = m.ullTotalPhys / 1024;
   json d = {{"platform", "win"}, {"model", placeholder(model) ? "PC" : utf8(model)}, {"cpu", shorten(reg(lm, L"HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", L"ProcessorNameString"))}, {"threads", bl_hardware_threads()}, {"ram", double(kb) * 1024},
-            {"os", std::string(build >= 22000 ? "Windows 11 " : "Windows 10 ") + utf8(reg(lm, nt, L"DisplayVersion"))}, {"gpu", gpuName}};
+            {"os", std::string(build >= 22000 ? "Windows 11 " : "Windows 10 ") + utf8(reg(lm, nt, L"DisplayVersion"))}};
+  d.update(card);
   if (d["cpu"] == "") d["cpu"] = "Prozessor"; if (!placeholder(model)) d["modelName"] = utf8(model);
   DWORD n = 0; GetLogicalProcessorInformationEx(RelationProcessorCore, nullptr, &n); std::vector<char> b(n); std::map<int, int> classes; int cores = 0;
   if (n && GetLogicalProcessorInformationEx(RelationProcessorCore, reinterpret_cast<SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX *>(b.data()), &n))

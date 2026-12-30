@@ -126,11 +126,18 @@
     return [...count].sort((a, b) => a[0] - b[0]).map(([size, k]) => `${k} × ${ram(size)}`).join(' + ') + (isFinite(speed) ? `, ${speed.toLocaleString('de-DE')} MT/s` : '');
   }
 
+  /** Name der Grafikkarte. `full` hängt Speicher und Treiber an, soweit bekannt. Ohne `full` leer, wenn Prozessor und Grafik derselbe Chip sind (Apple). */
+  function gpu(m, full) {
+    const name = String(m.gpu || '').replace(/\((R|TM|C)\)/gi, '').replace(/\s+/g, ' ').trim(); if (!full) return name === m.cpu ? '' : name;
+    const v = /^\d+(\.\d+){3}$/.test(m.gpuDriver || '') ? m.gpuDriver.split('.') : null, tail = v && (v[2] + v[3].padStart(4, '0')).slice(-5);      // NVIDIA versteckt seine Nummer in den letzten fünf Ziffern: 32.0.15.6094 → 560.94
+    return [name, m.gpuMemory >= 1e9 && Math.round(m.gpuMemory / 1073741824) + ' GB Grafikspeicher', v && 'Treiber ' + (/nvidia/i.test(name) && tail.length === 5 ? `${tail.slice(0, 3)}.${tail.slice(3)}` : m.gpuDriver)].filter(Boolean).join(', ');
+  }
+
   /** Leistungsabfall: letztes Drittel gegen erstes Drittel des Verlaufs */
   function drop(h) { if (!h || h.length < 12) return 0; const n = Math.floor(h.length / 3), a = avg(h.slice(0, n)), b = avg(h.slice(-n)); return a > 0 ? Math.max(0, 1 - b / a) : 0; }
   /** Dauertest wie bei 3DMark: schwächster Abschnitt geteilt durch stärksten. Ab 97 % gilt der Rechner als stabil. */
   function stability(h, parts) { const n = Math.floor(h.length / parts); if (n < 1) return null; const m = [...Array(parts)].map((_, i) => avg(h.slice(i * n, (i + 1) * n))); return { value: Math.min(...m) / Math.max(...m), parts: m }; }
 
-  g.Analysis = { group, average, system, benchmark, modules, drop, stability };
+  g.Analysis = { group, average, system, benchmark, modules, gpu, drop, stability };
   if (typeof module !== 'undefined') module.exports = g.Analysis;
 })(typeof window !== 'undefined' ? window : globalThis);
