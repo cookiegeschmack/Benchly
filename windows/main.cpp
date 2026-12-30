@@ -162,7 +162,7 @@ LRESULT CALLBACK App::proc(HWND h, UINT m, WPARAM w, LPARAM l) {
 
 // ───────── Web-Oberfläche ─────────
 json App::bootInfo() {
-  return {{"settings", storage.settings()}, {"machine", SystemMonitor::machine(stage.gpuName())}, {"portable", storage.portable}, {"translocated", false}, {"prototype", prototype}, {"build", std::string(resource(2))}, {"dataDir", utf8(storage.dir)}, {"homeDrive", Drives::describe(driveHome)}, {"gpuError", stage.setupError()}};
+  return {{"settings", storage.settings()}, {"machine", SystemMonitor::machine(stage.gpu())}, {"portable", storage.portable}, {"translocated", false}, {"prototype", prototype}, {"build", std::string(resource(2))}, {"dataDir", utf8(storage.dir)}, {"homeDrive", Drives::describe(driveHome)}, {"gpuError", stage.setupError()}};
 }
 
 bool App::makeWeb(const ViewPtr &v) {
@@ -324,7 +324,7 @@ int tool(const std::map<std::wstring, std::wstring> &o) {
     print({{"ok", r.error.empty()}, {"gpu", s.gpuName()}, {"fps", r.fps}, {"low1", r.low1}, {"min", r.minFps}, {"max", r.maxFps}, {"frames", r.frames}, {"elapsed", r.elapsed}, {"error", r.error}}); return r.error.empty() ? 0 : 1;
   }
   const std::wstring w = get(L"--info", L"");
-  if (w == L"machine") { Stage s; print(SystemMonitor::machine(s.gpuName())); } else if (w == L"facts") print(SystemMonitor::facts()); else if (w == L"volumes") print(Drives::all()); else if (w == L"apps") print(AppCloser::list()); else if (w == L"import") print(ResultImporter::scan({}));
+  if (w == L"machine") { Stage s; print(SystemMonitor::machine(s.gpu())); } else if (w == L"facts") print(SystemMonitor::facts()); else if (w == L"volumes") print(Drives::all()); else if (w == L"apps") print(AppCloser::list()); else if (w == L"import") print(ResultImporter::scan({}));
   else if (w == L"metrics") { SystemMonitor m; m.sample(); Sleep(1000); print(m.sample()); } else if (w == L"sensors") { Sensors s; s.sample(); Sleep(1000); print(s.sample()); } else if (w == L"processes") { ProcessMonitor p; p.sample(); Sleep(1000); print(p.sample()); } else return 2;
   return 0;
 }

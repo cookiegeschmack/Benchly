@@ -41,6 +41,7 @@ public:
   static bool isScene(const std::string &id);
   Stage(); ~Stage();
   std::string setupError() const; std::string gpuName() const;
+  json gpu() const;                                          // Name, Speicher und Treiber, so wie sie im Ergebnis stehen
   ComPtr<IUnknown> swapchain();                              // für die Fensterebene
   std::function<void()> onSwapchain;                         // Anzeige wurde neu erzeugt (nach einem Treiber-Neustart)
   static SIZE displaySize(int w, int h);                     // Bildpunkte der Anzeige für ein Fenster dieser Größe
@@ -78,7 +79,7 @@ class SystemMonitor {
 public:
   SystemMonitor(); ~SystemMonitor();
   json sample();
-  static json machine(const std::string &gpu);
+  static json machine(const json &card);                     // card: Grafikkarte aus Stage::gpu()
   static json facts();                                       // Rohdaten, bewertet wird in app/js/analysis.js
   static double dischargeWatts();                            // was der Akku gerade abgibt, 0 = unbekannt
 private:

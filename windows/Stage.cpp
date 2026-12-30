@@ -48,7 +48,7 @@ enum Target { HdrTarget = 0, MsaaTarget, ShotTarget, ScreenTarget, TargetCount =
 
 struct Stage::Impl {
   Stage *owner = nullptr;
-  std::string error, name;
+  std::string error, name; json card = json::object();      // card: Speicher und Treiber der gewählten Grafikkarte
   ComPtr<IDXGIFactory6> factory; ComPtr<ID3D12Device> device; ComPtr<ID3D12CommandQueue> queue; ComPtr<IDXGISwapChain3> swap; HANDLE swapReady = nullptr;
   ComPtr<ID3D12RootSignature> root; std::map<std::string, ComPtr<ID3D12PipelineState>> pipes;
   ComPtr<ID3D12DescriptorHeap> views, targets, depths; UINT viewStep = 0, targetStep = 0;
@@ -74,7 +74,8 @@ struct Stage::Impl {
     for (UINT i = 0; !device && factory->EnumAdapterByGpuPreference(i, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&a)) == S_OK; i++) {
       DXGI_ADAPTER_DESC1 d; a->GetDesc1(&d); if ((d.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) && !soft) continue;
       ComPtr<ID3D12Device> x; if (FAILED(D3D12CreateDevice(a.Get(), D3D_FEATURE_LEVEL_11_0, IID_PPV_ARGS(&x)))) { if (name.empty()) name = utf8(d.Description); continue; }
-      D3D12_FEATURE_DATA_SHADER_MODEL sm{D3D_SHADER_MODEL_6_0}; name = utf8(d.Description);
+      D3D12_FEATURE_DATA_SHADER_MODEL sm{D3D_SHADER_MODEL_6_0}; name = utf8(d.Description); card = json::object(); card["gpuMemory"] = double(d.DedicatedVideoMemory);
+      if (LARGE_INTEGER v{}; SUCCEEDED(a->CheckInterfaceSupport(__uuidof(IDXGIDevice), &v))) card["gpuDriver"] = std::to_string(HIWORD(v.HighPart)) + "." + std::to_string(LOWORD(v.HighPart)) + "." + std::to_string(HIWORD(v.LowPart)) + "." + std::to_string(LOWORD(v.LowPart));
       if (FAILED(x->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &sm, sizeof sm)) || sm.HighestShaderModel < D3D_SHADER_MODEL_6_0) continue;
       device = x;
     }
@@ -126,7 +127,7 @@ struct Stage::Impl {
 
   /// Nach einem Treiber-Neustart ist alles ungültig und wird neu angelegt
   void rebuild() {
-    dropScene(); for (auto &s : screen) s.Reset(); swap.Reset(); pipes.clear(); root.Reset(); views.Reset(); targets.Reset(); depths.Reset(); fence.Reset(); queue.Reset(); device.Reset(); factory.Reset(); name.clear();
+    dropScene(); for (auto &s : screen) s.Reset(); swap.Reset(); pipes.clear(); root.Reset(); views.Reset(); targets.Reset(); depths.Reset(); fence.Reset(); queue.Reset(); device.Reset(); factory.Reset(); name.clear(); card = json::object();
     create(); if (owner->onSwapchain) owner->onSwapchain();
   }
 
@@ -322,6 +323,7 @@ Stage::Stage() : d(std::make_unique<Impl>()) { d->owner = this; d->create(); }
 Stage::~Stage() = default;
 std::string Stage::setupError() const { return d->error; }
 std::string Stage::gpuName() const { return d->name.empty() ? "Keine Grafikeinheit" : d->name; }
+json Stage::gpu() const { json r = d->card; r["gpu"] = gpuName(); return r; }
 ComPtr<IUnknown> Stage::swapchain() { ComPtr<IUnknown> u; if (d->swap) d->swap.As(&u); return u; }
 SIZE Stage::displaySize(int w, int h) { const double k = std::sqrt(DISPLAY_PIXELS / (std::max(1, w) * double(std::max(1, h)))); return {std::max(1L, std::lround(w * k)), std::max(1L, std::lround(h * k))}; }
 void Stage::resize(int w, int h) { std::lock_guard<std::mutex> l(d->size); d->want = displaySize(w, h); }

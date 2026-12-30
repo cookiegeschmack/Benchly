@@ -3,7 +3,7 @@
   'use strict';
   const { $, $$, esc, n, ram, date, ask } = g.UI, I = g.Import, call = g.Bridge.call, many = (k, one, more) => `${n(k)} ${k === 1 ? one : more}`;
   const points = r => { const s = r.score, c = Object.values(s.components); return s.total ? `${n(s.total)} Punkte` : c.length === 1 ? `${n(c[0])} Punkte` : ''; };
-  const spec = m => [m.name && m.modelName, m.cpu, ram(m.ram), m.os].filter(Boolean).join(', ');
+  const spec = m => [m.name && m.modelName, m.cpu, ram(m.ram) + ' Arbeitsspeicher', g.Analysis.gpu(m), m.os].filter(Boolean).join(', ');
 
   /** Fragt Quellen ab und übernimmt die Auswahl. → {ids, devices} der importierten Ergebnisse oder null */
   g.importResults = async function (own) {
