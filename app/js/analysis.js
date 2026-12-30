@@ -120,11 +120,17 @@
     return sort(out);
   }
 
+  /** Eingebaute Speicherriegel als Text: „2 × 8 GB, 3.200 MT/s“, bei verschiedenen Größen „1 × 8 GB + 1 × 16 GB“ */
+  function modules(list) {
+    const count = new Map(), speed = Math.min(...list.map(x => x.configured).filter(x => x > 0)); for (const x of list) count.set(x.size, (count.get(x.size) || 0) + 1);
+    return [...count].sort((a, b) => a[0] - b[0]).map(([size, k]) => `${k} × ${ram(size)}`).join(' + ') + (isFinite(speed) ? `, ${speed.toLocaleString('de-DE')} MT/s` : '');
+  }
+
   /** Leistungsabfall: letztes Drittel gegen erstes Drittel des Verlaufs */
   function drop(h) { if (!h || h.length < 12) return 0; const n = Math.floor(h.length / 3), a = avg(h.slice(0, n)), b = avg(h.slice(-n)); return a > 0 ? Math.max(0, 1 - b / a) : 0; }
   /** Dauertest wie bei 3DMark: schwächster Abschnitt geteilt durch stärksten. Ab 97 % gilt der Rechner als stabil. */
   function stability(h, parts) { const n = Math.floor(h.length / parts); if (n < 1) return null; const m = [...Array(parts)].map((_, i) => avg(h.slice(i * n, (i + 1) * n))); return { value: Math.min(...m) / Math.max(...m), parts: m }; }
 
-  g.Analysis = { group, average, system, benchmark, drop, stability };
+  g.Analysis = { group, average, system, benchmark, modules, drop, stability };
   if (typeof module !== 'undefined') module.exports = g.Analysis;
 })(typeof window !== 'undefined' ? window : globalThis);
