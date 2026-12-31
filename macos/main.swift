@@ -63,7 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         w.appearance = NSAppearance(named: .darkAqua); w.backgroundColor = NSColor(red: 0.043, green: 0.051, blue: 0.075, alpha: 1)
         let root = NSView(frame: w.contentLayoutRect)
         for v in views { v.frame = root.bounds; v.autoresizingMask = [.width, .height]; root.addSubview(v) }
-        w.contentView = root; return w
+        w.contentView = root; let bar = w.frame.height - w.contentLayoutRect.height, grip = TitleGrip(frame: NSRect(x: 0, y: root.bounds.height - bar, width: root.bounds.width, height: bar))
+        grip.below = views.last; grip.autoresizingMask = [.width, .minYMargin]; root.addSubview(grip); return w
     }
 
     // MARK: Eigenes Fenster „Alle Ergebnisse“, öffnet sich nur über „Mehr anzeigen“ oder das Menü
@@ -219,6 +220,19 @@ final class StageView: NSView {
     }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); resize() }
     override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); resize() }
+}
+
+/// Unsichtbarer Griff auf Höhe der Titelleiste. Die Web-Oberfläche darunter schluckt sonst jeden Klick, und das Fenster ließe sich nicht verschieben.
+final class TitleGrip: NSView {
+    weak var below: NSView?
+    override var mouseDownCanMoveWindow: Bool { false }      // verschoben wird unten selbst
+    override func acceptsFirstMouse(for e: NSEvent?) -> Bool { true }
+    override func hitTest(_ p: NSPoint) -> NSView? { window?.styleMask.contains(.fullScreen) == true ? nil : super.hitTest(p) }      // im Vollbild gibt es nichts zu verschieben
+    override func mouseDown(with e: NSEvent) {
+        guard e.clickCount == 2 else { window?.performDrag(with: e); return }
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") { case "None": break; case "Minimize": window?.performMiniaturize(nil); default: window?.performZoom(nil) }      // wie in den Systemeinstellungen gewählt
+    }
+    override func scrollWheel(with e: NSEvent) { below?.scrollWheel(with: e) }
 }
 
 let app = NSApplication.shared
