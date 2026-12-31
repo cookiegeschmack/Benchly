@@ -8,6 +8,14 @@
 window.APP_CHANGELOG = [
   // @@CHANGELOG_START@@
   {
+    version: '0.4.2',
+    date: '2026-12-31',
+    title: "Mac: Das Fenster lässt sich wieder oben anfassen und verschieben, ein Doppelklick vergrößert es",
+    items: [
+      "Mac: Das Fenster lässt sich wieder oben anfassen und verschieben, ein Doppelklick vergrößert es"
+    ]
+  },
+  {
     version: '0.4.1',
     date: '2026-12-30',
     title: "Neu in dieser Version",
